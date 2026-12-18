@@ -1,0 +1,57 @@
+<?php
+declare(strict_types=1);
+
+use App\Core\Csrf;
+use App\Core\View;
+
+$old = $old ?? [];
+$errors = $errors ?? [];
+?>
+
+<h1>Create User</h1>
+
+<?php if (!empty($success)): ?>
+    <div class="alert alert-success"><?= View::e($success) ?></div>
+<?php endif; ?>
+
+<?php if (!empty($errors['general'])): ?>
+    <div class="alert alert-error">
+        <?= View::e(implode(' ', $errors['general'])) ?>
+    </div>
+<?php endif; ?>
+
+<form method="POST" action="/users/create">
+    <?= Csrf::field() ?>
+
+    <label for="name">Full Name</label>
+    <input id="name" name="name" required maxlength="100"
+           value="<?= View::e($old['name'] ?? '') ?>">
+    <?php if (!empty($errors['name'])): ?>
+        <p class="error"><?= View::e(implode(' ', $errors['name'])) ?></p>
+    <?php endif; ?>
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required maxlength="190"
+           value="<?= View::e($old['email'] ?? '') ?>">
+    <?php if (!empty($errors['email'])): ?>
+        <p class="error"><?= View::e(implode(' ', $errors['email'])) ?></p>
+    <?php endif; ?>
+
+    <label for="password">Temporary Password (minimum 12 characters)</label>
+    <input id="password" name="password" type="password" required minlength="12">
+    <?php if (!empty($errors['password'])): ?>
+        <p class="error"><?= View::e(implode(' ', $errors['password'])) ?></p>
+    <?php endif; ?>
+
+    <label for="role">Role</label>
+    <select id="role" name="role" required>
+        <?php foreach (['admin', 'manager', 'viewer'] as $role): ?>
+            <option value="<?= View::e($role) ?>"
+                <?= ($old['role'] ?? 'viewer') === $role ? 'selected' : '' ?>>
+                <?= View::e(ucfirst($role)) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+
+    <button type="submit">Create User</button>
+</form>
