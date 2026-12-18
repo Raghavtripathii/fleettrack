@@ -66,6 +66,14 @@ use App\Core\View;
 <body>
 <header>
     <strong><a href="/">FleetTrack</a></strong>
+    <?php if (\App\Core\Auth::check()): ?>
+        <nav style="margin-top:12px;">
+            <a href="/">Dashboard</a> |
+            <a href="/vehicles">Vehicles</a> |
+            <a href="/drivers">Drivers</a> |
+            <a href="/devices">Devices</a>
+        </nav>
+    <?php endif; ?>
 </header>
 
 <main>
