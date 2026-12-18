@@ -1,0 +1,12 @@
+
+/vendor/
+/.env
+/.phpunit.cache/
+.phpunit.result.cache
+.phpstan/
+coverage/
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
