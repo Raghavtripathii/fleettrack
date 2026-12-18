@@ -4,6 +4,9 @@ declare(strict_types=1);
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\UserController;
+use App\Controllers\VehicleController;
+use App\Controllers\DriverController;
+use App\Controllers\DeviceController;
 use App\Core\Response;
 use App\Core\Router;
 
@@ -11,6 +14,9 @@ return static function (Router $router): void {
     $auth = new AuthController();
     $dashboard = new DashboardController();
     $users = new UserController();
+    $vehicles = new VehicleController();
+    $drivers = new DriverController();
+    $devices = new DeviceController();
 
     $router->get('/', [$dashboard, 'index']);
 
@@ -20,6 +26,28 @@ return static function (Router $router): void {
 
     $router->get('/users/create', [$users, 'createForm']);
     $router->post('/users/create', [$users, 'store']);
+
+    // Vehicles
+    $router->get('/vehicles', [$vehicles, 'index']);
+    $router->get('/vehicles/create', [$vehicles, 'createForm']);
+    $router->post('/vehicles/create', [$vehicles, 'store']);
+    $router->get('/vehicles/{id}/edit', [$vehicles, 'editForm']);
+    $router->post('/vehicles/{id}/edit', [$vehicles, 'update']);
+    $router->get('/vehicles/{id}', [$vehicles, 'show']);
+
+    // Drivers
+    $router->get('/drivers', [$drivers, 'index']);
+    $router->get('/drivers/create', [$drivers, 'createForm']);
+    $router->post('/drivers/create', [$drivers, 'store']);
+    $router->get('/drivers/{id}/edit', [$drivers, 'editForm']);
+    $router->post('/drivers/{id}/edit', [$drivers, 'update']);
+
+    // Devices
+    $router->get('/devices', [$devices, 'index']);
+    $router->get('/devices/create', [$devices, 'createForm']);
+    $router->post('/devices/create', [$devices, 'store']);
+    $router->get('/devices/{id}', [$devices, 'show']);
+    $router->post('/devices/{id}/assign', [$devices, 'assign']);
 
     $router->get('/health', static fn ($request, $params) =>
         Response::json([
