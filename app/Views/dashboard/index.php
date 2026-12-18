@@ -1,63 +1,25 @@
+<?php
+declare(strict_types=1);
 
-<section class="hero-section text-center mb-5">
-    <div class="mb-3">
-        <span class="badge bg-primary">Fleet Management System</span>
-    </div>
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\View;
+?>
 
-    <h1 class="display-4 fw-bold">
-        Welcome to <?= App\Core\View::e($appName) ?>
-    </h1>
+<h1>FleetTrack Dashboard</h1>
 
-    <p class="lead text-secondary mt-3">
-        GPS Vehicle Tracking and Fleet Management Backend
-    </p>
+<p>Welcome, <?= View::e(Auth::user()['name'] ?? 'User') ?>!</p>
 
-    <p class="text-secondary">
-        Your application foundation is now running.
-    </p>
-</section>
+<p>
+    Your role:
+    <strong><?= View::e(Auth::role() ?? 'unknown') ?></strong>
+</p>
 
-<div class="row g-4">
+<?php if (Auth::role() === 'admin'): ?>
+    <p><a href="/users/create">Create a User</a></p>
+<?php endif; ?>
 
-    <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">Fleet Tracking</h5>
-                <p class="card-text text-secondary">
-                    Monitor vehicle locations and movement.
-                </p>
-                <span class="badge bg-secondary">Phase 4</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">GPS Device API</h5>
-                <p class="card-text text-secondary">
-                    Receive and process GPS pings securely.
-                </p>
-                <span class="badge bg-secondary">Phase 3</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="card-title">Fleet Management</h5>
-                <p class="card-text text-secondary">
-                    Manage vehicles, drivers and tracking devices.
-                </p>
-                <span class="badge bg-secondary">Phase 2</span>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<div class="alert alert-success mt-5">
-    <strong>Foundation status:</strong>
-    PHP MVC application is running successfully.
-</div>
+<form method="POST" action="/logout">
+    <?= Csrf::field() ?>
+    <button type="submit">Logout</button>
+</form>
