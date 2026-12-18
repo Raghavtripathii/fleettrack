@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Csrf;
+use App\Core\Response;
+use App\Core\Validator;
+use App\Core\View;
+use App\Models\User;
+use App\Middleware\RoleMiddleware;
+
+final class UserController
+{
+    public function createForm($request, array $params): Response
+    {
+        $guard = RoleMiddleware::allow(['admin']);
+
+        if ($guard !== null) {
+            return $guard;
+        }
+
+        return Response::html(View::render('users/create', [
+            'errors' => [],
+            'old' => [],
+            'success' => null,
+        ]));
+    }
+
+    public function store($request, array $params): Response
+    {
+        $guard = RoleMiddleware::allow(['admin']);
+
+        if ($guard !== null) {
+            return $guard;
+        }
+
+        if (!Csrf::verify($request->input('_csrf_token'))) {
+            return Response::html('403 - Invalid CSRF token', 403);
+        }
+
+        $name = trim((string) $request->input('name', ''));
+        $email = strtolower(trim((string) $request->input('email', '')));
+        $password = (string) $request->input('password', '');
+        $role = (string) $request->input('role', 'viewer');
+
+        $validator = new Validator();
+
+        $validator->required('name', $name)->min('name', $name, 2)->max('name', $name, 100);
+        $validator->required('email', $email)->email('email', $email)->max('email', $email, 190);
+        $validator->required('password', $password)->min('password', $password, 12);
+        $validator->unique('email', $email, 'users', 'email');
+
+        if (!in_array($role, ['admin', 'manager', 'viewer'], true)) {
+            $validator->required('role', '');
+        }
+
+        if ($validator->fails()) {
+            return Response::html(View::render('users/create', [
+                'errors' => $validator->errors(),
+                'old' => compact('name', 'email', 'role'),
+                'success' => null,
+            ]), 422);
+        }
+
+        try {
+            User::create($name, $email, $password, $role);
+        } catch (\PDOException $e) {
+            return Response::html(View::render('users/create', [
+                'errors' => ['general' => ['Unable to create user. Email may already exist.']],
+                'old' => compact('name', 'email', 'role'),
+                'success' => null,
+            ]), 422);
+        }
+
+        return Response::html(View::render('users/create', [
+            'errors' => [],
+            'old' => [],
+            'success' => 'User created successfully.',
+        ]));
+    }
+}
