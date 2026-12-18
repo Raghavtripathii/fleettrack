@@ -1,0 +1,16 @@
+
+CREATE TABLE vehicles (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    reg_no VARCHAR(30) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    driver_id BIGINT UNSIGNED NULL,
+    speed_limit_kmh DECIMAL(6,2) NOT NULL DEFAULT 80.00,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_vehicles_driver
+        FOREIGN KEY (driver_id)
+        REFERENCES drivers(id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB;
