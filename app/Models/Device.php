@@ -46,6 +46,36 @@ final class Device
         ];
     }
 
+    public static function rotateApiKey(int $id): ?array
+    {
+        $device = self::find($id);
+
+        if (!$device) {
+            return null;
+        }
+
+        $apiKey = bin2hex(random_bytes(32));
+        $prefix = substr($apiKey, 0, 10);
+        $hash = hash('sha256', $apiKey);
+
+        $stmt = Database::connect()->prepare(
+            'UPDATE devices
+             SET key_prefix = ?, key_hash = ?
+             WHERE id = ? AND is_active = 1'
+        );
+
+        $stmt->execute([$prefix, $hash, $id]);
+
+        if ($stmt->rowCount() !== 1) {
+            return null;
+        }
+
+        return [
+            'id' => $id,
+            'api_key' => $apiKey,
+        ];
+    }
+
     public static function setVehicle(int $id, ?int $vehicleId): void
     {
         $stmt = Database::connect()->prepare(
