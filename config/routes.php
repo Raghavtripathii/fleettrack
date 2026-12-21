@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 use App\Controllers\Api\PingController;
+use App\Controllers\Api\LiveTrackingController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
+use App\Controllers\LiveTrackingPageController;
 use App\Controllers\UserController;
 use App\Controllers\VehicleController;
 use App\Controllers\DriverController;
@@ -19,10 +21,13 @@ return static function (Router $router): void {
     $drivers = new DriverController();
     $devices = new DeviceController();
     $ping = new PingController();
+    $liveTracking = new LiveTrackingController();
 
+$trackingPage = new LiveTrackingPageController();
     // Dashboard
     $router->get('/', [$dashboard, 'index']);
 
+$router->get('/tracking', [$trackingPage, 'index']);
     // Authentication
     $router->get('/login', [$auth, 'showLogin']);
     $router->post('/login', [$auth, 'login']);
@@ -57,6 +62,7 @@ return static function (Router $router): void {
     // GPS Ingestion API - Phase 3
     $router->post('/api/v1/ping', [$ping, 'single']);
     $router->post('/api/v1/ping/batch', [$ping, 'batch']);
+    $router->get('/api/v1/fleet/live', [$liveTracking, 'index']);
 
     // Health Check
     $router->get('/health', static fn ($request, $params) =>
@@ -66,3 +72,4 @@ return static function (Router $router): void {
         ])
     );
 };
+
