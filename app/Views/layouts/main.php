@@ -71,7 +71,8 @@ use App\Core\View;
             <a href="/">Dashboard</a> |
             <a href="/vehicles">Vehicles</a> |
             <a href="/drivers">Drivers</a> |
-            <a href="/devices">Devices</a>
+            <a href="/devices">Devices</a> |
+            <a href="/tracking">Live Tracking</a>
         </nav>
     <?php endif; ?>
 </header>
