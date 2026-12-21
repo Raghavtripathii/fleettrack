@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use App\Controllers\Api\PingController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\UserController;
@@ -17,13 +18,17 @@ return static function (Router $router): void {
     $vehicles = new VehicleController();
     $drivers = new DriverController();
     $devices = new DeviceController();
+    $ping = new PingController();
 
+    // Dashboard
     $router->get('/', [$dashboard, 'index']);
 
+    // Authentication
     $router->get('/login', [$auth, 'showLogin']);
     $router->post('/login', [$auth, 'login']);
     $router->post('/logout', [$auth, 'logout']);
 
+    // Users
     $router->get('/users/create', [$users, 'createForm']);
     $router->post('/users/create', [$users, 'store']);
 
@@ -42,13 +47,18 @@ return static function (Router $router): void {
     $router->get('/drivers/{id}/edit', [$drivers, 'editForm']);
     $router->post('/drivers/{id}/edit', [$drivers, 'update']);
 
-    // Devices
+    // GPS Devices
     $router->get('/devices', [$devices, 'index']);
     $router->get('/devices/create', [$devices, 'createForm']);
     $router->post('/devices/create', [$devices, 'store']);
     $router->get('/devices/{id}', [$devices, 'show']);
     $router->post('/devices/{id}/assign', [$devices, 'assign']);
+    $router->post('/devices/{id}/rotate-key', [$devices, 'rotateKey']);
+    // GPS Ingestion API - Phase 3
+    $router->post('/api/v1/ping', [$ping, 'single']);
+    $router->post('/api/v1/ping/batch', [$ping, 'batch']);
 
+    // Health Check
     $router->get('/health', static fn ($request, $params) =>
         Response::json([
             'status' => 'ok',
