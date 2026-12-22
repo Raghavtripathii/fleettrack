@@ -5,125 +5,229 @@ namespace App\Services;
 
 use App\Core\Database;
 use PDO;
+use PDOException;
+use RuntimeException;
 use Throwable;
 
 final class PingService
 {
+    private TripService $tripService;
+
+    public function __construct()
+    {
+        $this->tripService = new TripService();
+    }
+
     public function validate(array $data): array
     {
-        $errors = [];
-
-        foreach (['imei', 'ts', 'lat', 'lng', 'speed', 'heading', 'ignition'] as $field) {
-            if (!array_key_exists($field, $data)) {
-                $errors[$field] = 'Required field missing.';
+        foreach (
+            ['imei', 'ts', 'lat', 'lng', 'speed', 'heading', 'ignition']
+            as $key
+        ) {
+            if (!array_key_exists($key, $data)) {
+                throw new RuntimeException("Missing field: {$key}");
             }
         }
 
-        if ($errors) {
-            return $errors;
+        $timestamp = strtotime((string) $data['ts']);
+
+        if ($timestamp === false) {
+            throw new RuntimeException('Invalid timestamp.');
         }
 
-        if (!is_string($data['imei']) || strlen($data['imei']) > 30) {
-            $errors['imei'] = 'Invalid IMEI.';
+        if ($timestamp > time() + 300) {
+            throw new RuntimeException(
+                'Timestamp is too far in the future.'
+            );
         }
 
-        if (!is_string($data['ts']) || strtotime($data['ts']) === false) {
-            $errors['ts'] = 'Timestamp must be a valid date/time string.';
-        } elseif (strtotime($data['ts']) > time() + 300) {
-            $errors['ts'] = 'Timestamp cannot be more than 5 minutes in the future.';
+        $lat = filter_var($data['lat'], FILTER_VALIDATE_FLOAT);
+        $lng = filter_var($data['lng'], FILTER_VALIDATE_FLOAT);
+        $speed = filter_var($data['speed'], FILTER_VALIDATE_FLOAT);
+        $heading = filter_var($data['heading'], FILTER_VALIDATE_FLOAT);
+
+        if ($lat === false || $lat < -90 || $lat > 90) {
+            throw new RuntimeException('Invalid latitude.');
         }
 
-        if (!is_numeric($data['lat']) || $data['lat'] < -90 || $data['lat'] > 90) {
-            $errors['lat'] = 'Latitude must be between -90 and 90.';
+        if ($lng === false || $lng < -180 || $lng > 180) {
+            throw new RuntimeException('Invalid longitude.');
         }
 
-        if (!is_numeric($data['lng']) || $data['lng'] < -180 || $data['lng'] > 180) {
-            $errors['lng'] = 'Longitude must be between -180 and 180.';
+        if ($speed === false || $speed < 0 || $speed > 300) {
+            throw new RuntimeException('Invalid speed.');
         }
 
-        if (!is_numeric($data['speed']) || $data['speed'] < 0 || $data['speed'] > 300) {
-            $errors['speed'] = 'Speed must be between 0 and 300 km/h.';
+        if ($heading === false || $heading < 0 || $heading > 360) {
+            throw new RuntimeException('Invalid heading.');
         }
 
-        if (!is_numeric($data['heading']) || $data['heading'] < 0 || $data['heading'] > 360) {
-            $errors['heading'] = 'Heading must be between 0 and 360.';
+        $ignition = filter_var(
+            $data['ignition'],
+            FILTER_VALIDATE_BOOLEAN,
+            FILTER_NULL_ON_FAILURE
+        );
+
+        if ($ignition === null) {
+            throw new RuntimeException('Invalid ignition value.');
         }
 
-        if (!is_bool($data['ignition'])) {
-            $errors['ignition'] = 'Ignition must be true or false.';
-        }
-
-        return $errors;
+        return [
+            'imei' => (string) $data['imei'],
+            'ts' => gmdate('Y-m-d H:i:s', $timestamp),
+            'lat' => (float) $lat,
+            'lng' => (float) $lng,
+            'speed' => (float) $speed,
+            'heading' => (float) $heading,
+            'ignition' => $ignition,
+        ];
     }
 
     public function ingest(array $device, array $data): array
     {
-        $pdo = Database::connect();
+        $data = $this->validate($data);
 
-        $recordedAt = gmdate('Y-m-d H:i:s', strtotime($data['ts']));
+        $pdo = Database::connect();
+        $pdo->beginTransaction();
 
         try {
-            $pdo->beginTransaction();
+            $vehicleId = (int) $device['vehicle_id'];
+            $deviceId = (int) $device['id'];
 
-            $stmt = $pdo->prepare(
+            // Lock the vehicle to prevent simultaneous ping races.
+            $vehicleLock = $pdo->prepare(
+                'SELECT id FROM vehicles WHERE id = ? FOR UPDATE'
+            );
+
+            $vehicleLock->execute([$vehicleId]);
+
+            if (!$vehicleLock->fetchColumn()) {
+                throw new RuntimeException('Vehicle not found.');
+            }
+
+            // Preserve ping history, including delayed GPS records.
+            $insert = $pdo->prepare(
                 'INSERT INTO pings
-                    (vehicle_id, device_id, lat, lng, speed_kmh, heading, ignition, recorded_at)
+                 (vehicle_id, device_id, lat, lng, speed_kmh,
+                  heading, ignition, recorded_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             );
 
-            $stmt->execute([
-                $device['vehicle_id'],
-                $device['id'],
+            $insert->execute([
+                $vehicleId,
+                $deviceId,
                 $data['lat'],
                 $data['lng'],
                 $data['speed'],
                 $data['heading'],
                 $data['ignition'] ? 1 : 0,
-                $recordedAt,
+                $data['ts'],
             ]);
 
-            $status = (float) $data['speed'] > 0 ? 'moving' : (
-                $data['ignition'] ? 'idle' : 'stopped'
-            );
-
-            $state = $pdo->prepare(
-                'INSERT INTO vehicle_state
-                    (vehicle_id, lat, lng, speed_kmh, heading, ignition, status, last_ping_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE
-                    lat = IF(VALUES(last_ping_at) > last_ping_at, VALUES(lat), lat),
-                    lng = IF(VALUES(last_ping_at) > last_ping_at, VALUES(lng), lng),
-                    speed_kmh = IF(VALUES(last_ping_at) > last_ping_at, VALUES(speed_kmh), speed_kmh),
-                    heading = IF(VALUES(last_ping_at) > last_ping_at, VALUES(heading), heading),
-                    ignition = IF(VALUES(last_ping_at) > last_ping_at, VALUES(ignition), ignition),
-                    status = IF(VALUES(last_ping_at) > last_ping_at, VALUES(status), status),
-                    last_ping_at = GREATEST(last_ping_at, VALUES(last_ping_at))'
-            );
-
-            $state->execute([
-                $device['vehicle_id'],
+            // TripService receives device ID so every trip is attributed
+            // to the device that generated its GPS records.
+            $result = $this->tripService->process(
+                $pdo,
+                $vehicleId,
+                $deviceId,
                 $data['lat'],
                 $data['lng'],
                 $data['speed'],
-                $data['heading'],
-                $data['ignition'] ? 1 : 0,
-                $status,
-                $recordedAt,
-            ]);
+                $data['ignition'],
+                $data['ts']
+            );
 
-            $pdo->prepare(
-                'UPDATE devices SET last_seen_at = NOW() WHERE id = ?'
-            )->execute([$device['id']]);
+            // A delayed ping is historical data only. Never overwrite
+            // vehicle_state with its older location or status.
+            if (!($result['ignored_out_of_order'] ?? false)) {
+                $stateQuery = $pdo->prepare(
+                    'SELECT vehicle_id
+                     FROM vehicle_state
+                     WHERE vehicle_id = ?'
+                );
+
+                $stateQuery->execute([$vehicleId]);
+                $exists = (bool) $stateQuery->fetchColumn();
+
+                $status = $result['status'] ?? (
+                    !$data['ignition']
+                        ? 'stopped'
+                        : ($data['speed'] > 0 ? 'moving' : 'idle')
+                );
+
+                if ($exists) {
+                    $update = $pdo->prepare(
+                        'UPDATE vehicle_state
+                         SET lat = ?, lng = ?, speed_kmh = ?,
+                             heading = ?, ignition = ?, status = ?,
+                             current_trip_id = ?, idle_since_at = ?,
+                             last_ping_at = ?
+                         WHERE vehicle_id = ?'
+                    );
+
+                    $update->execute([
+                        $data['lat'],
+                        $data['lng'],
+                        $data['speed'],
+                        $data['heading'],
+                        $data['ignition'] ? 1 : 0,
+                        $status,
+                        $result['current_trip_id'],
+                        $result['idle_since_at'],
+                        $data['ts'],
+                        $vehicleId,
+                    ]);
+                } else {
+                    $insertState = $pdo->prepare(
+                        'INSERT INTO vehicle_state
+                         (vehicle_id, lat, lng, speed_kmh, heading,
+                          ignition, status, current_trip_id,
+                          idle_since_at, last_ping_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    );
+
+                    $insertState->execute([
+                        $vehicleId,
+                        $data['lat'],
+                        $data['lng'],
+                        $data['speed'],
+                        $data['heading'],
+                        $data['ignition'] ? 1 : 0,
+                        $status,
+                        $result['current_trip_id'],
+                        $result['idle_since_at'],
+                        $data['ts'],
+                    ]);
+                }
+            }
+
+            // Device communication time is independent of GPS time.
+            $deviceUpdate = $pdo->prepare(
+                'UPDATE devices
+                 SET last_seen_at = UTC_TIMESTAMP()
+                 WHERE id = ?'
+            );
+
+            $deviceUpdate->execute([$deviceId]);
 
             $pdo->commit();
 
-            return ['duplicate' => false];
+            return [
+                'duplicate' => false,
+                'trip_id' => $result['current_trip_id'] ?? null,
+                'ignored_out_of_order' =>
+                    !empty($result['ignored_out_of_order']),
+            ];
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
 
-            if ($e instanceof \PDOException && (string) $e->getCode() === '23000') {
+            if (
+                $e instanceof PDOException &&
+                isset($e->errorInfo[1]) &&
+                (int) $e->errorInfo[1] === 1062
+            ) {
                 return ['duplicate' => true];
             }
 
