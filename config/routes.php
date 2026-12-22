@@ -11,6 +11,8 @@ use App\Controllers\VehicleController;
 use App\Controllers\DriverController;
 use App\Controllers\DeviceController;
 use App\Controllers\TripsController;
+use App\Controllers\GeofenceController;
+use App\Controllers\AlertController;
 use App\Core\Response;
 use App\Core\Router;
 
@@ -91,3 +93,4 @@ return static function (Router $router): void {
         ])
     );
 };
+
