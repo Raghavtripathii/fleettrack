@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\View;
+use App\Middleware\AuthMiddleware;
+
+final class AlertController
+{
+    public function index(Request $request, array $params): Response
+    {
+        if ($guard = AuthMiddleware::handle()) return $guard;
+        $type = trim((string)$request->query('type', ''));
+        $status = (string)$request->query('status', 'unacknowledged');
+        $allowedTypes = ['overspeed', 'geofence_enter', 'geofence_exit', 'idle', 'offline'];
+        $where = [];
+        $values = [];
+        if (in_array($type, $allowedTypes, true)) { $where[] = 'a.type = ?'; $values[] = $type; }
+        if ($status === 'unacknowledged') $where[] = 'a.acknowledged_at IS NULL';
+        elseif ($status === 'acknowledged') $where[] = 'a.acknowledged_at IS NOT NULL';
+        $sql = 'SELECT a.*, v.reg_no, v.name AS vehicle_name, u.name AS acknowledged_name FROM alerts a JOIN vehicles v ON v.id = a.vehicle_id LEFT JOIN users u ON u.id = a.acknowledged_by';
+        if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
+        $sql .= ' ORDER BY a.occurred_at DESC LIMIT 250';
+        $q = Database::connect()->prepare($sql);
+        $q->execute($values);
+        $alerts = $q->fetchAll();
+        $unread = (int)Database::connect()->query('SELECT COUNT(*) FROM alerts WHERE acknowledged_at IS NULL')->fetchColumn();
+        return Response::html(View::render('alerts/index', ['alerts' => $alerts, 'type' => $type, 'status' => $status, 'csrf' => Csrf::token(), 'unread' => $unread]));
+    }
+
+    public function acknowledge(Request $request, array $params): Response
+    {
+        if ($guard = AuthMiddleware::handle()) return Response::json(['error' => 'Unauthenticated'], 401);
+        if (!Csrf::verify($request->input('_csrf_token'))) return Response::json(['error' => 'CSRF validation failed'], 403);
+        $id = filter_var($params['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$id || $id < 1) return Response::json(['error' => 'Invalid alert ID'], 422);
+        $q = Database::connect()->prepare('UPDATE alerts SET acknowledged_by = ?, acknowledged_at = UTC_TIMESTAMP() WHERE id = ? AND acknowledged_at IS NULL');
+        $q->execute([Auth::userId(), $id]);
+        $count = (int)Database::connect()->query('SELECT COUNT(*) FROM alerts WHERE acknowledged_at IS NULL')->fetchColumn();
+        return Response::json(['ok' => true, 'acknowledged' => $q->rowCount() > 0, 'unread' => $count]);
+    }
+}
