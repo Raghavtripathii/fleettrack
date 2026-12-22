@@ -129,6 +129,17 @@ use App\Core\View;
             <a href="/devices">Devices</a>
             <a href="/tracking">Live Tracking</a>
             <a href="/trips">Trips</a>
+            <a href="/geofences">Geofences</a>
+            <?php
+                try {
+                    $unreadAlerts = (int) Database::connect()->query(
+                        'SELECT COUNT(*) FROM alerts WHERE acknowledged_at IS NULL'
+                    )->fetchColumn();
+                } catch (\Throwable $e) {
+                    $unreadAlerts = 0;
+                }
+            ?>
+            <a href="/alerts">Alerts <span id="nav-alert-badge" style="background:#dc2626;color:#fff;border-radius:999px;padding:2px 7px;font-size:12px;"><?= $unreadAlerts ?></span></a>
         </nav>
     <?php endif; ?>
 </header>
