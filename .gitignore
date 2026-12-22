@@ -10,3 +10,6 @@ Thumbs.db
 *.log
 .idea/
 .vscode/
+
+# Local phase backups
+phase*_backup_local/
