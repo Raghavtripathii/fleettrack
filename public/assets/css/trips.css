@@ -1,0 +1,92 @@
+
+.trips-page {
+    max-width: 1400px;
+    margin: 24px auto;
+    padding: 20px;
+}
+
+.trips-page h1 {
+    margin-bottom: 10px;
+}
+
+.trip-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 16px;
+    margin: 24px 0;
+}
+
+.trip-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.trip-filters input,
+.trip-filters select,
+.trip-filters button {
+    padding: 10px;
+}
+
+.trip-table-wrap {
+    overflow-x: auto;
+}
+
+.trip-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.trip-table th,
+.trip-table td {
+    border-bottom: 1px solid #ddd;
+    padding: 12px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.trip-table th {
+    background: #f5f5f5;
+}
+
+.trip-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+}
+
+.trip-summary div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    background: #f5f7fa;
+    border-radius: 8px;
+}
+
+#trip-map {
+    height: 480px;
+    width: 100%;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+
+.playback-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+#trip-slider {
+    flex: 1;
+    min-width: 160px;
+}
+
+#trip-point-info {
+    margin-top: 14px;
+    font-family: monospace;
+    overflow-wrap: anywhere;
+}
