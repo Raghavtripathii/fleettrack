@@ -10,6 +10,7 @@ use App\Controllers\UserController;
 use App\Controllers\VehicleController;
 use App\Controllers\DriverController;
 use App\Controllers\DeviceController;
+use App\Controllers\TripsController;
 use App\Core\Response;
 use App\Core\Router;
 
@@ -22,12 +23,15 @@ return static function (Router $router): void {
     $devices = new DeviceController();
     $ping = new PingController();
     $liveTracking = new LiveTrackingController();
+    $trackingPage = new LiveTrackingPageController();
+    $tripsController = new TripsController();
 
-$trackingPage = new LiveTrackingPageController();
     // Dashboard
     $router->get('/', [$dashboard, 'index']);
 
-$router->get('/tracking', [$trackingPage, 'index']);
+    // Live Tracking Page
+    $router->get('/tracking', [$trackingPage, 'index']);
+
     // Authentication
     $router->get('/login', [$auth, 'showLogin']);
     $router->post('/login', [$auth, 'login']);
@@ -59,10 +63,15 @@ $router->get('/tracking', [$trackingPage, 'index']);
     $router->get('/devices/{id}', [$devices, 'show']);
     $router->post('/devices/{id}/assign', [$devices, 'assign']);
     $router->post('/devices/{id}/rotate-key', [$devices, 'rotateKey']);
+
     // GPS Ingestion API - Phase 3
     $router->post('/api/v1/ping', [$ping, 'single']);
     $router->post('/api/v1/ping/batch', [$ping, 'batch']);
     $router->get('/api/v1/fleet/live', [$liveTracking, 'index']);
+
+    // Trips 
+    $router->get('/trips', [$tripsController, 'index']);
+    $router->get('/trips/{id}', [$tripsController, 'show']);
 
     // Health Check
     $router->get('/health', static fn ($request, $params) =>
@@ -72,4 +81,3 @@ $router->get('/tracking', [$trackingPage, 'index']);
         ])
     );
 };
-
