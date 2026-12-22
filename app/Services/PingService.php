@@ -201,6 +201,20 @@ final class PingService
                 }
             }
 
+            // Run alert rules only for the newest accepted GPS point.
+            // This remains in the same transaction as ping/state persistence.
+            if (!($result['ignored_out_of_order'] ?? false)) {
+                (new AlertService())->process(
+                    $pdo,
+                    $vehicleId,
+                    $data['lat'],
+                    $data['lng'],
+                    $data['speed'],
+                    $data['ignition'],
+                    $data['ts']
+                );
+            }
+
             // Device communication time is independent of GPS time.
             $deviceUpdate = $pdo->prepare(
                 'UPDATE devices
