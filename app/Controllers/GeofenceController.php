@@ -10,6 +10,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
 use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
 use PDO;
 use Throwable;
 
