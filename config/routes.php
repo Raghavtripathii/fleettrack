@@ -25,6 +25,8 @@ return static function (Router $router): void {
     $liveTracking = new LiveTrackingController();
     $trackingPage = new LiveTrackingPageController();
     $tripsController = new TripsController();
+    $geofences = new GeofenceController();
+    $alerts = new AlertController();
 
     // Dashboard
     $router->get('/', [$dashboard, 'index']);
@@ -72,6 +74,14 @@ return static function (Router $router): void {
     // Trips 
     $router->get('/trips', [$tripsController, 'index']);
     $router->get('/trips/{id}', [$tripsController, 'show']);
+
+    // Phase 6: Geofences and alerts
+    $router->get('/geofences', [$geofences, 'index']);
+    $router->post('/geofences/create', [$geofences, 'store']);
+    $router->post('/geofences/{id}/update', [$geofences, 'update']);
+    $router->post('/geofences/{id}/delete', [$geofences, 'delete']);
+    $router->get('/alerts', [$alerts, 'index']);
+    $router->post('/api/v1/alerts/{id}/ack', [$alerts, 'acknowledge']);
 
     // Health Check
     $router->get('/health', static fn ($request, $params) =>
