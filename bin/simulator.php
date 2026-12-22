@@ -9,9 +9,7 @@ $dotenv->safeLoad();
 $devicesConfig = $_ENV['SIMULATOR_DEVICES'] ?? '';
 
 if ($devicesConfig === '') {
-    exit(
-        "Set SIMULATOR_DEVICES in .env as IMEI=API_KEY;IMEI=API_KEY for 5 devices.\n"
-    );
+    exit("Set SIMULATOR_DEVICES in .env as IMEI=API_KEY;IMEI=API_KEY for 5 devices.\n");
 }
 
 $devices = [];
@@ -43,6 +41,39 @@ $routes = [
 
 $baseUrl = $_ENV['SIMULATOR_URL'] ?? 'http://127.0.0.1:8000';
 
+// Spread each route segment across many pings instead of jumping
+// directly between distant GPS waypoints.
+$stepsPerSegment = 25;
+
+$send = static function (array $payload, array $device) use ($baseUrl): array {
+    $ch = curl_init($baseUrl . '/api/v1/ping');
+
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json',
+            'X-Device-Key: ' . $device['key'],
+        ],
+        CURLOPT_POSTFIELDS => json_encode($payload),
+        CURLOPT_TIMEOUT => 10,
+    ]);
+
+    $body = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    if ($body === false) {
+        echo "Network error: " . curl_error($ch) . "\n";
+    }
+
+    curl_close($ch);
+
+    return [
+        'status' => $status,
+        'body' => $body,
+    ];
+};
+
 echo "FleetTrack GPS simulator started. Press Ctrl+C to stop.\n";
 
 $iteration = 0;
@@ -50,7 +81,24 @@ $iteration = 0;
 while (true) {
     foreach ($devices as $i => $device) {
         $route = $routes[$i];
-        $point = $route[$iteration % count($route)];
+
+        $segmentCount = count($route) - 1;
+
+        $segmentIndex = intdiv($iteration, $stepsPerSegment) % $segmentCount;
+
+        $stepIndex = $iteration % $stepsPerSegment;
+
+        $progress = $stepIndex / $stepsPerSegment;
+
+        $start = $route[$segmentIndex];
+        $end = $route[$segmentIndex + 1];
+
+        $lat = $start[0] + (($end[0] - $start[0]) * $progress);
+        $lng = $start[1] + (($end[1] - $start[1]) * $progress);
+
+        // Small GPS noise: approximately less than one metre.
+        $lat += random_int(-5, 5) / 1000000;
+        $lng += random_int(-5, 5) / 1000000;
 
         $speed = random_int(25, 65);
 
@@ -67,43 +115,14 @@ while (true) {
         $ping = [
             'imei' => $device['imei'],
             'ts' => gmdate('Y-m-d\TH:i:s\Z'),
-            'lat' => $point[0] + (random_int(-20, 20) / 100000),
-            'lng' => $point[1] + (random_int(-20, 20) / 100000),
+            'lat' => $lat,
+            'lng' => $lng,
             'speed' => $speed,
             'heading' => random_int(0, 359),
             'ignition' => $speed > 0,
         ];
 
-        $send = static function (array $payload) use ($baseUrl, $device): array {
-            $ch = curl_init($baseUrl . '/api/v1/ping');
-
-            curl_setopt_array($ch, [
-                CURLOPT_POST => true,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER => [
-                    'Content-Type: application/json',
-                    'X-Device-Key: ' . $device['key'],
-                ],
-                CURLOPT_POSTFIELDS => json_encode($payload),
-                CURLOPT_TIMEOUT => 10,
-            ]);
-
-            $body = curl_exec($ch);
-            $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-            if ($body === false) {
-                echo "Network error: " . curl_error($ch) . "\n";
-            }
-
-            curl_close($ch);
-
-            return [
-                'status' => $status,
-                'body' => $body,
-            ];
-        };
-
-        $result = $send($ping);
+        $result = $send($ping, $device);
 
         echo sprintf(
             "Device %s | speed %3d | HTTP %d\n",
@@ -112,9 +131,11 @@ while (true) {
             $result['status']
         );
 
+        echo "Response: " . (string) $result['body'] . "\n";
+
         // Occasionally resend identical ping to test idempotency.
         if ($iteration % 10 === 0) {
-            $duplicate = $send($ping);
+            $duplicate = $send($ping, $device);
             echo "Duplicate test HTTP " . $duplicate['status'] . "\n";
         }
 
@@ -122,10 +143,8 @@ while (true) {
         if ($iteration % 12 === 0) {
             $latePing = $ping;
             $latePing['ts'] = gmdate('Y-m-d\TH:i:s\Z', time() - 120);
-            $latePing['lat'] -= 0.001;
-            $latePing['lng'] -= 0.001;
 
-            $late = $send($latePing);
+            $late = $send($latePing, $device);
             echo "Delayed ping HTTP " . $late['status'] . "\n";
         }
     }
