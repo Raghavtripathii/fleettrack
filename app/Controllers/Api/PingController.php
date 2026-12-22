@@ -8,6 +8,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Middleware\DeviceAuthMiddleware;
 use App\Services\PingService;
+use RuntimeException;
 
 final class PingController
 {
@@ -38,7 +39,10 @@ final class PingController
         $stmt->execute([$deviceId]);
 
         if ((int) $stmt->fetchColumn() >= 60) {
-            return Response::json(['error' => 'Device rate limit exceeded.'], 429);
+            return Response::json(
+                ['error' => 'Device rate limit exceeded.'],
+                429
+            );
         }
 
         $pdo->prepare(
@@ -51,15 +55,20 @@ final class PingController
     private function process(array $device, array $data): Response
     {
         if (($data['imei'] ?? null) !== $device['imei']) {
-            return Response::json(['error' => 'IMEI does not belong to this device.'], 403);
+            return Response::json(
+                ['error' => 'IMEI does not belong to this device.'],
+                403
+            );
         }
 
-        $errors = $this->service->validate($data);
-
-        if ($errors) {
+        try {
+            // validate() returns normalized data on success
+            // and throws RuntimeException on invalid input.
+            $data = $this->service->validate($data);
+        } catch (RuntimeException $e) {
             return Response::json([
                 'error' => 'Validation failed.',
-                'details' => $errors,
+                'details' => $e->getMessage(),
             ], 422);
         }
 
@@ -75,6 +84,7 @@ final class PingController
         return Response::json([
             'status' => 'stored',
             'message' => 'Ping accepted.',
+            'trip_id' => $result['trip_id'] ?? null,
         ], 201);
     }
 
