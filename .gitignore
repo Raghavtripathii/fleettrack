@@ -38,3 +38,8 @@ PHASE7_PROJECT_CONTEXT.txt
 
 # Local setup generator
 FleetTrack_Phase8_Installer.ps1
+
+.phpstan-cache/
+phpunit.cache
+phase8_backup_*/
+phase8_fastfix/
