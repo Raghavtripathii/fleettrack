@@ -13,6 +13,7 @@ use App\Controllers\DeviceController;
 use App\Controllers\TripsController;
 use App\Controllers\GeofenceController;
 use App\Controllers\AlertController;
+use App\Controllers\ReportController;
 use App\Core\Response;
 use App\Core\Router;
 
@@ -85,6 +86,12 @@ return static function (Router $router): void {
     $router->get('/alerts', [$alerts, 'index']);
     $router->post('/api/v1/alerts/{id}/ack', [$alerts, 'acknowledge']);
 
+    // Phase 7: reports, analytics and CSV exports
+    $reports = new ReportController();
+    $router->get('/reports', [$reports, 'index']);
+    $router->get('/reports/export/trips', [$reports, 'exportTrips']);
+    $router->get('/reports/export/alerts', [$reports, 'exportAlerts']);
+
     // Health Check
     $router->get('/health', static fn ($request, $params) =>
         Response::json([
@@ -93,4 +100,3 @@ return static function (Router $router): void {
         ])
     );
 };
-
