@@ -21,7 +21,7 @@ use App\Core\View;
 <?php foreach ($alerts as $alert): ?>
 <tr data-alert-row="<?= (int)$alert['id'] ?>" style="border-top:1px solid #dbe2ea;">
 <td><?= View::e($alert['occurred_at']) ?></td>
-<td><?= View::e($alert['reg_no'] . ' — ' . $alert['vehicle_name']) ?></td>
+<td><?= View::e($alert['reg_no'] . ' â€” ' . $alert['vehicle_name']) ?></td>
 <td><?= View::e(str_replace('_',' ',$alert['type'])) ?></td>
 <td><?= View::e($alert['message']) ?></td>
 <td><?php if ($alert['acknowledged_at']): ?>Acknowledged<?= $alert['acknowledged_name'] ? ' by '.View::e($alert['acknowledged_name']) : '' ?><?php else: ?><button type="button" class="ack-btn" data-id="<?= (int)$alert['id'] ?>">Acknowledge</button><?php endif; ?></td>
@@ -31,18 +31,45 @@ use App\Core\View;
 <?php endif; ?>
 <script>
 (() => {
- const token=<?= json_encode($csrf, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>;
- document.querySelectorAll('.ack-btn').forEach(button=>button.addEventListener('click',async()=>{
-   button.disabled=true;
-   try{
-     const response=await fetch('/api/v1/alerts/'+button.dataset.id+'/ack',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({_csrf_token:token})});
-     const data=await response.json();
-     if(!response.ok||!data.ok)throw new Error(data.error||'Acknowledgement failed');
-     button.parentElement.textContent='Acknowledged';
-     const row=button.closest('tr'); if(row)row.style.opacity='.65';
-     document.getElementById('unread-badge').textContent=data.unread+' unread';
-     document.getElementById('ack-feedback').textContent='Alert acknowledged.';
-   }catch(error){button.disabled=false;document.getElementById('ack-feedback').textContent=error.message;}
+ const token = <?= json_encode($csrf, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>;
+
+ document.querySelectorAll('.ack-btn').forEach(button => {
+   button.addEventListener('click', async () => {
+     button.disabled = true;
+     const feedback = document.getElementById('ack-feedback');
+
+     try {
+       const response = await fetch('/api/v1/alerts/' + button.dataset.id + '/ack', {
+         method: 'POST',
+         credentials: 'same-origin',
+         headers: {
+           'Content-Type': 'application/json',
+           'Accept': 'application/json',
+           'X-Requested-With': 'XMLHttpRequest'
+         },
+         body: JSON.stringify({ _csrf_token: token })
+       });
+
+       const data = await response.json();
+
+       if (!response.ok || !data.ok) {
+         throw new Error(data.error || ('Request failed: HTTP ' + response.status));
+       }
+
+       button.parentElement.textContent = 'Acknowledged';
+       const row = button.closest('tr');
+       if (row) row.style.opacity = '.65';
+
+       document.getElementById('unread-badge').textContent = data.unread + ' unread';
+       feedback.textContent = 'Alert acknowledged successfully.';
+       feedback.style.color = 'green';
+     } catch (error) {
+       button.disabled = false;
+       feedback.textContent = 'Error: ' + error.message;
+       feedback.style.color = 'red';
+     }
+   });
  });
 })();
 </script>
+
