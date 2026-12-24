@@ -129,6 +129,7 @@ use App\Core\View;
             <a href="/devices">Devices</a>
             <a href="/tracking">Live Tracking</a>
             <a href="/trips">Trips</a>
+            <a href="/reports">Reports</a>
             <a href="/geofences">Geofences</a>
             <?php
                 try {
