@@ -17,6 +17,7 @@ final class Auth
         return $id === null ? null : (int) $id;
     }
 
+/** @return array<string, mixed>|null */
     public static function user(): ?array
     {
         $id = self::userId();
@@ -33,7 +34,11 @@ final class Auth
         return Session::get('user_role');
     }
 
-    public static function login(array $user): void
+    /**
+ * @param array<string, mixed> $user
+ */
+/** @param array<string, mixed> $user */
+public static function login(array $user): void
     {
         Session::regenerate();
 

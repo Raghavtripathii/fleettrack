@@ -5,6 +5,7 @@ namespace App\Core;
 
 final class Request
 {
+/** @var array<string, mixed> */
     private array $data = [];
 
     public function __construct()
@@ -51,6 +52,7 @@ final class Request
         return $this->data[$key] ?? $default;
     }
 
+/** @return array<string, mixed> */
     public function all(): array
     {
         return $this->data;

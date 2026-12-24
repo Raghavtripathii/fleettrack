@@ -5,6 +5,7 @@ namespace App\Core;
 
 final class Router
 {
+/** @var list<array<string, mixed>> */
     private array $routes = [];
 
     public function get(string $path, callable $handler): void

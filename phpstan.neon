@@ -1,0 +1,13 @@
+parameters:
+    level: 6
+    paths:
+        - app
+        - bin
+        - config
+        - public
+    excludePaths:
+        analyse:
+            - app/Views
+            - vendor
+            - tests
+    tmpDir: .phpstan-cache

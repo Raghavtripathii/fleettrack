@@ -5,9 +5,13 @@ namespace App\Core;
 
 final class Response
 {
-    public function __construct(
+    /**
+ * @param array<string, mixed> $headers
+ */
+public function __construct(
         private string $body = '',
         private int $status = 200,
+/** @var array<string, string> */
         private array $headers = []
     ) {
     }
@@ -21,7 +25,11 @@ final class Response
         );
     }
 
-    public static function json(array $data, int $status = 200): self
+    /**
+ * @param array<string, mixed> $data
+ */
+/** @param array<string, mixed> $data */
+public static function json(array $data, int $status = 200): self
     {
         return new self(
             json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -40,6 +48,7 @@ final class Response
         return $this->status;
     }
 
+/** @return array<string, mixed> */
     public function bodyArray(): array
     {
         $decoded = json_decode($this->body, true);

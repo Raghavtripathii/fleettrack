@@ -7,6 +7,7 @@ use App\Core\Database;
 
 final class Vehicle
 {
+/** @return array<string, mixed> */
     public static function paginate(string $search = '', int $page = 1, int $perPage = 10): array
     {
         $pdo = Database::connect();
@@ -41,6 +42,7 @@ final class Vehicle
         ];
     }
 
+/** @return list<array<string, mixed>> */
     public static function all(): array
     {
         return Database::connect()->query(
@@ -48,6 +50,7 @@ final class Vehicle
         )->fetchAll();
     }
 
+/** @return array<string, mixed>|null */
     public static function find(int $id): ?array
     {
         $stmt = Database::connect()->prepare(
@@ -71,7 +74,11 @@ final class Vehicle
         return $vehicle;
     }
 
-    public static function create(array $data): int
+    /**
+ * @param array<string, mixed> $data
+ */
+/** @param array<string, mixed> $data */
+public static function create(array $data): int
     {
         $stmt = Database::connect()->prepare(
             'INSERT INTO vehicles (reg_no,name,type,driver_id,speed_limit_kmh,is_active)
@@ -89,7 +96,11 @@ final class Vehicle
         return (int) Database::connect()->lastInsertId();
     }
 
-    public static function update(int $id, array $data): void
+    /**
+ * @param array<string, mixed> $data
+ */
+/** @param array<string, mixed> $data */
+public static function update(int $id, array $data): void
     {
         $stmt = Database::connect()->prepare(
             'UPDATE vehicles SET reg_no=?, name=?, type=?, driver_id=?,

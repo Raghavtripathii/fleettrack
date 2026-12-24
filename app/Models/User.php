@@ -8,6 +8,7 @@ use PDO;
 
 final class User
 {
+/** @return array<string, mixed>|null */
     public static function findByEmail(string $email): ?array
     {
         $stmt = Database::connect()->prepare(
@@ -22,6 +23,7 @@ final class User
         return $user ?: null;
     }
 
+/** @return array<string, mixed>|null */
     public static function findById(int $id): ?array
     {
         $stmt = Database::connect()->prepare(

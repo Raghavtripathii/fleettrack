@@ -1,0 +1,8 @@
+.git
+.env
+vendor
+node_modules
+.phpunit.cache
+.phpstan-cache
+PHASE7_PROJECT_CONTEXT.txt
+*.zip

@@ -18,7 +18,11 @@ final class PingService
         $this->tripService = new TripService();
     }
 
-    public function validate(array $data): array
+    /**
+ * @param array<string, mixed> $data
+ * @return array{imei: string, ts: string, lat: float, lng: float, speed: float, heading: float, ignition: bool}
+ */
+public function validate(array $data): array
     {
         foreach (
             ['imei', 'ts', 'lat', 'lng', 'speed', 'heading', 'ignition']
@@ -83,7 +87,12 @@ final class PingService
         ];
     }
 
-    public function ingest(array $device, array $data): array
+    /**
+ * @param array<string, mixed> $device
+ * @param array<string, mixed> $data
+ * @return array{duplicate: bool, trip_id?: int|null, ignored_out_of_order?: bool}
+ */
+public function ingest(array $device, array $data): array
     {
         $data = $this->validate($data);
 

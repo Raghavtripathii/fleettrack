@@ -22,19 +22,28 @@ final class DriverController
         return null;
     }
 
-    public function index(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function index(Request $request, array $params): Response
     {
         if ($r = $this->guard()) return $r;
         return Response::html(View::render('drivers/index', ['drivers' => Driver::all()]));
     }
 
-    public function createForm(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function createForm(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
         return Response::html(View::render('drivers/create', ['errors' => [], 'old' => []]));
     }
 
-    public function store(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function store(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
         if (!Csrf::verify($request->input('_csrf'))) return Response::html('403 CSRF validation failed', 403);
@@ -60,7 +69,10 @@ final class DriverController
         return Response::redirect('/drivers');
     }
 
-    public function editForm(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function editForm(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
         $driver = Driver::find((int) $params['id']);
@@ -69,7 +81,10 @@ final class DriverController
         return Response::html(View::render('drivers/edit', ['driver' => $driver, 'errors' => []]));
     }
 
-    public function update(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function update(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
         if (!Csrf::verify($request->input('_csrf'))) return Response::html('403 CSRF validation failed', 403);

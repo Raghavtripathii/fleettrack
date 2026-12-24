@@ -16,7 +16,10 @@ use Throwable;
 
 final class GeofenceController
 {
-    public function index(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function index(Request $request, array $params): Response
     {
         if ($guard = AuthMiddleware::handle()) return $guard;
         $pdo = Database::connect();
@@ -25,7 +28,10 @@ final class GeofenceController
         return Response::html(View::render('geofences/index', ['fences' => $fences, 'vehicles' => $vehicles, 'csrf' => Csrf::token(), 'error' => null, 'success' => null]));
     }
 
-    public function store(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function store(Request $request, array $params): Response
     {
         if ($guard = AuthMiddleware::handle()) return $guard;
         if ($guard = RoleMiddleware::allow(['admin', 'manager'])) return $guard;
@@ -55,7 +61,10 @@ final class GeofenceController
         return $this->redirectWithMessage('Geofence created.', true);
     }
 
-    public function update(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function update(Request $request, array $params): Response
     {
         if ($guard = AuthMiddleware::handle()) return $guard;
         if ($guard = RoleMiddleware::allow(['admin', 'manager'])) return $guard;
@@ -77,7 +86,10 @@ final class GeofenceController
         return $this->redirectWithMessage('Geofence updated.', true);
     }
 
-    public function delete(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function delete(Request $request, array $params): Response
     {
         if ($guard = AuthMiddleware::handle()) return $guard;
         if ($guard = RoleMiddleware::allow(['admin', 'manager'])) return $guard;

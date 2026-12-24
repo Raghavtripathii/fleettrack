@@ -13,3 +13,28 @@ Thumbs.db
 
 # Local phase backups
 phase*_backup_local/
+
+# Local analysis and generated caches
+.phpstan-cache/
+.phpunit.cache/
+.phpunit-cache/
+.phpstan/
+
+# Temporary debugging and repair scripts
+fix-phpstan.php
+fix-remaining.php
+phpstan-errors.txt
+
+# Local phase work, backups and patch packages
+phase8_fastfix/
+phase*_backup_*/
+FleetTrack_*.zip
+PHASE6_FUNCTIONAL_TEST_SOURCE.txt
+PHASE6_TEST_AUTH_SCHEMA.txt
+PHASE7_PROJECT_CONTEXT.txt
+
+# Local environment and secrets
+.env
+
+# Local setup generator
+FleetTrack_Phase8_Installer.ps1

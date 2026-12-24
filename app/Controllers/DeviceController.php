@@ -25,7 +25,10 @@ final class DeviceController
         return null;
     }
 
-    public function index(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function index(Request $request, array $params): Response
     {
         if ($r = $this->guard()) return $r;
 
@@ -34,7 +37,10 @@ final class DeviceController
         ]));
     }
 
-    public function createForm(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function createForm(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
 
@@ -45,7 +51,10 @@ final class DeviceController
         ]));
     }
 
-    public function store(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function store(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
 
@@ -79,7 +88,10 @@ final class DeviceController
         ]));
     }
 
-    public function show(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function show(Request $request, array $params): Response
     {
         if ($r = $this->guard()) return $r;
 
@@ -95,7 +107,10 @@ final class DeviceController
         ]));
     }
 
-    public function assign(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function assign(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
 
@@ -118,7 +133,10 @@ final class DeviceController
         return Response::redirect('/devices');
     }
 
-    public function rotateKey(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function rotateKey(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
 

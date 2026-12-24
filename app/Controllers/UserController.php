@@ -12,7 +12,11 @@ use App\Middleware\RoleMiddleware;
 
 final class UserController
 {
-    public function createForm($request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function createForm($request, array $params): Response
     {
         $guard = RoleMiddleware::allow(['admin']);
 
@@ -27,7 +31,11 @@ final class UserController
         ]));
     }
 
-    public function store($request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function store($request, array $params): Response
     {
         $guard = RoleMiddleware::allow(['admin']);
 

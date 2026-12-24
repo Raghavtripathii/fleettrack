@@ -15,7 +15,7 @@ final class RateLimiter
         $stmt = $pdo->prepare(
             'SELECT COUNT(*) FROM login_attempts
              WHERE email = ? AND ip = ?
-             AND attempted_at >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)'
+             AND attempted_at >= DATE_SUB(NOW(), INTERVAL ' . self::WINDOW_MINUTES . ' MINUTE)'
         );
 
         $stmt->execute([$email, $ip]);
@@ -46,7 +46,7 @@ final class RateLimiter
     {
         Database::connect()->exec(
             'DELETE FROM login_attempts
-             WHERE attempted_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE)'
+             WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ' . self::WINDOW_MINUTES . ' MINUTE)'
         );
     }
 }

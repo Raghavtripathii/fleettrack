@@ -5,7 +5,11 @@ namespace App\Core;
 
 final class View
 {
-    public static function render(
+    /**
+ * @param array<string, mixed> $data
+ */
+/** @param array<string, mixed> $data */
+public static function render(
         string $view,
         array $data = [],
         string $layout = 'layouts/main'

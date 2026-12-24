@@ -8,7 +8,11 @@ use App\Core\Response;
 
 final class RoleMiddleware
 {
-    public static function allow(array $roles): ?Response
+    /**
+ * @param array<string, mixed> $roles
+ */
+/** @param list<string> $roles */
+public static function allow(array $roles): ?Response
     {
         if (!Auth::check()) {
             return Response::redirect('/login');

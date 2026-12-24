@@ -52,7 +52,11 @@ final class PingController
         return null;
     }
 
-    private function process(array $device, array $data): Response
+    /**
+ * @param array<string, mixed> $device
+ * @param array<string, mixed> $data
+ */
+private function process(array $device, array $data): Response
     {
         if (($data['imei'] ?? null) !== $device['imei']) {
             return Response::json(
@@ -88,7 +92,10 @@ final class PingController
         ], 201);
     }
 
-    public function single(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function single(Request $request, array $params): Response
     {
         $device = $this->auth->authenticate($request);
 
@@ -103,7 +110,10 @@ final class PingController
         return $this->process($device, $request->all());
     }
 
-    public function batch(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function batch(Request $request, array $params): Response
     {
         $device = $this->auth->authenticate($request);
 

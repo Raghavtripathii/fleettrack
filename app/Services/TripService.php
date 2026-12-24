@@ -16,6 +16,7 @@ final class TripService
         $this->geo = new GeoService();
     }
 
+/** @return array<string, mixed> */
     public function process(
         PDO $pdo,
         int $vehicleId,

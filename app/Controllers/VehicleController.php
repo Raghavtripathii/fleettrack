@@ -28,7 +28,10 @@ final class VehicleController
         return null;
     }
 
-    public function index(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function index(Request $request, array $params): Response
     {
         if ($r = $this->guard()) return $r;
 
@@ -41,7 +44,10 @@ final class VehicleController
         ]));
     }
 
-    public function createForm(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function createForm(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
 
@@ -52,7 +58,10 @@ final class VehicleController
         ]));
     }
 
-    public function store(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function store(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
         if (!Csrf::verify($request->input('_csrf'))) return Response::html('403 CSRF validation failed', 403);
@@ -83,7 +92,10 @@ final class VehicleController
         return Response::redirect('/vehicles');
     }
 
-    public function editForm(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function editForm(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
         $vehicle = Vehicle::find((int) $params['id']);
@@ -94,7 +106,10 @@ final class VehicleController
         ]));
     }
 
-    public function update(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function update(Request $request, array $params): Response
     {
         if ($r = $this->guard(true)) return $r;
         if (!Csrf::verify($request->input('_csrf'))) return Response::html('403 CSRF validation failed', 403);
@@ -133,7 +148,10 @@ final class VehicleController
         return Response::redirect('/vehicles/' . $id);
     }
 
-    public function show(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function show(Request $request, array $params): Response
     {
         if ($r = $this->guard()) return $r;
         $vehicle = Vehicle::find((int) $params['id']);

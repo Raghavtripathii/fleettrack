@@ -78,7 +78,7 @@ echo "FleetTrack GPS simulator started. Press Ctrl+C to stop.\n";
 
 $iteration = 0;
 
-while (true) {
+while ($iteration < PHP_INT_MAX) {
     foreach ($devices as $i => $device) {
         $route = $routes[$i];
 

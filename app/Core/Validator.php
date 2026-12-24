@@ -5,6 +5,7 @@ namespace App\Core;
 
 final class Validator
 {
+/** @var array<string, list<string>> */
     private array $errors = [];
 
     public function required(string $field, mixed $value): self
@@ -91,6 +92,7 @@ final class Validator
         return !empty($this->errors);
     }
 
+/** @return array<string, list<string>> */
     public function errors(): array
     {
         return $this->errors;

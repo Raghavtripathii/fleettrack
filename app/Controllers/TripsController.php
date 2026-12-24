@@ -10,7 +10,11 @@ use App\Middleware\AuthMiddleware;
 
 final class TripsController
 {
-    public function index($request, array $params = []): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function index($request, array $params = []): Response
     {
         $auth = AuthMiddleware::handle();
         if ($auth !== null) return $auth;
@@ -52,7 +56,11 @@ final class TripsController
         ]));
     }
 
-    public function show($request, array $params = []): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function show($request, array $params = []): Response
     {
         $auth = AuthMiddleware::handle();
         if ($auth !== null) return $auth;

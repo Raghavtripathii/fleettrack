@@ -16,7 +16,11 @@ final class ReportController
         return AuthMiddleware::handle();
     }
 
-    private function dates($request): array
+    /**
+ * @param \App\Core\Request $request
+ */
+/** @return array{0: string, 1: string} */
+    private function dates(\App\Core\Request $request): array
     {
         $from = (string)$request->query('from', gmdate('Y-m-d', strtotime('-6 days')));
         $to = (string)$request->query('to', gmdate('Y-m-d'));
@@ -31,7 +35,11 @@ final class ReportController
         return [$from, $to];
     }
 
-    public function index($request, array $params = []): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function index($request, array $params = []): Response
     {
         if ($guard = $this->guard()) return $guard;
 
@@ -127,13 +135,19 @@ final class ReportController
         ]));
     }
 
-    private function csvResponse(array $rows, string $filename): Response
+    /**
+ * @param array<string, mixed> $rows
+ */
+private function csvResponse(array $rows, string $filename): Response
     {
         $fp = fopen('php://temp', 'r+');
         if (!$fp) return Response::html('CSV export failed.', 500);
 
-        if ($rows) {
-            fputcsv($fp, array_keys($rows[0]));
+        if ($rows !== []) {
+            $firstRow = reset($rows);
+            if (is_array($firstRow)) {
+                fputcsv($fp, array_keys($firstRow));
+            }
             foreach ($rows as $row) fputcsv($fp, $row);
         } else {
             fputcsv($fp, ['No records']);
@@ -150,7 +164,11 @@ final class ReportController
         ]);
     }
 
-    public function exportTrips($request, array $params = []): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function exportTrips($request, array $params = []): Response
     {
         if ($guard = $this->guard()) return $guard;
         [$from,$to] = $this->dates($request);
@@ -167,7 +185,11 @@ final class ReportController
         return $this->csvResponse($q->fetchAll(), 'fleettrack-trips-' . $from . '-to-' . $to . '.csv');
     }
 
-    public function exportAlerts($request, array $params = []): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function exportAlerts($request, array $params = []): Response
     {
         if ($guard = $this->guard()) return $guard;
         [$from,$to] = $this->dates($request);

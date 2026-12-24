@@ -9,6 +9,7 @@ use App\Core\Response;
 
 final class DeviceAuthMiddleware
 {
+    /** @return array<string, mixed>|Response */
     public function authenticate(Request $request): array|Response
     {
         $apiKey = trim((string) $request->header('X-Device-Key'));

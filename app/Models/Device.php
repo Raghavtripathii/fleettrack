@@ -7,6 +7,7 @@ use App\Core\Database;
 
 final class Device
 {
+/** @return list<array<string, mixed>> */
     public static function all(): array
     {
         return Database::connect()->query(
@@ -16,6 +17,7 @@ final class Device
         )->fetchAll();
     }
 
+/** @return array<string, mixed>|null */
     public static function find(int $id): ?array
     {
         $stmt = Database::connect()->prepare(
@@ -28,6 +30,7 @@ final class Device
         return $row ?: null;
     }
 
+/** @return array<string, mixed> */
     public static function create(string $imei, ?int $vehicleId): array
     {
         $apiKey = bin2hex(random_bytes(32));
@@ -46,6 +49,7 @@ final class Device
         ];
     }
 
+/** @return array<string, mixed>|null */
     public static function rotateApiKey(int $id): ?array
     {
         $device = self::find($id);

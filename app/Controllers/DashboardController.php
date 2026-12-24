@@ -9,7 +9,11 @@ use App\Middleware\AuthMiddleware;
 
 final class DashboardController
 {
-    public function index($request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ * @param \App\Core\Request $request
+ */
+public function index($request, array $params): Response
     {
         $guard = AuthMiddleware::handle();
 

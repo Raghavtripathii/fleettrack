@@ -7,6 +7,7 @@ use App\Core\Database;
 
 final class Driver
 {
+/** @return list<array<string, mixed>> */
     public static function all(): array
     {
         return Database::connect()->query(
@@ -14,6 +15,7 @@ final class Driver
         )->fetchAll();
     }
 
+/** @return array<string, mixed>|null */
     public static function find(int $id): ?array
     {
         $stmt = Database::connect()->prepare('SELECT * FROM drivers WHERE id = ?');
@@ -23,7 +25,11 @@ final class Driver
         return $row ?: null;
     }
 
-    public static function create(array $data): int
+    /**
+ * @param array<string, mixed> $data
+ */
+/** @param array<string, mixed> $data */
+public static function create(array $data): int
     {
         $stmt = Database::connect()->prepare(
             'INSERT INTO drivers (name, phone, license_no, is_active)
@@ -39,7 +45,11 @@ final class Driver
         return (int) Database::connect()->lastInsertId();
     }
 
-    public static function update(int $id, array $data): void
+    /**
+ * @param array<string, mixed> $data
+ */
+/** @param array<string, mixed> $data */
+public static function update(int $id, array $data): void
     {
         $stmt = Database::connect()->prepare(
             'UPDATE drivers SET name=?, phone=?, license_no=?, is_active=? WHERE id=?'

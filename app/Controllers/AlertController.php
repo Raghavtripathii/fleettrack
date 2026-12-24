@@ -13,7 +13,10 @@ use App\Middleware\AuthMiddleware;
 
 final class AlertController
 {
-    public function index(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function index(Request $request, array $params): Response
     {
         if ($guard = AuthMiddleware::handle()) return $guard;
         $type = trim((string)$request->query('type', ''));
@@ -34,7 +37,10 @@ final class AlertController
         return Response::html(View::render('alerts/index', ['alerts' => $alerts, 'type' => $type, 'status' => $status, 'csrf' => Csrf::token(), 'unread' => $unread]));
     }
 
-    public function acknowledge(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function acknowledge(Request $request, array $params): Response
     {
         if ($guard = AuthMiddleware::handle()) return Response::json(['error' => 'Unauthenticated'], 401);
         if (!Csrf::verify($request->input('_csrf_token'))) return Response::json(['error' => 'CSRF validation failed'], 403);

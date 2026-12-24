@@ -56,7 +56,11 @@ final class AlertService
         }
     }
 
-    private function insertDebounced(PDO $pdo, int $vehicleId, string $type, string $message, float $lat, float $lng, string $at, int $minutes, array $meta): void
+    /**
+ * @param array<string, mixed> $meta
+ */
+/** @param array<string, mixed> $meta */
+private function insertDebounced(PDO $pdo, int $vehicleId, string $type, string $message, float $lat, float $lng, string $at, int $minutes, array $meta): void
     {
         $cutoff = gmdate('Y-m-d H:i:s', strtotime($at) - ($minutes * 60));
         $q = $pdo->prepare('SELECT id FROM alerts WHERE vehicle_id = ? AND type = ? AND occurred_at >= ? ORDER BY occurred_at DESC LIMIT 1');
@@ -66,10 +70,19 @@ final class AlertService
         }
     }
 
-    private function insert(PDO $pdo, int $vehicleId, string $type, string $message, float $lat, float $lng, string $at, array $meta): void
+    /**
+ * @param array<string, mixed> $meta
+ */
+/** @param array<string, mixed> $meta */
+private function insert(PDO $pdo, int $vehicleId, string $type, string $message, float $lat, float $lng, string $at, array $meta): void
     {
         $q = $pdo->prepare('INSERT INTO alerts (vehicle_id, type, message, lat, lng, occurred_at, meta) VALUES (?, ?, ?, ?, ?, ?, ?)');
         $q->execute([$vehicleId, $type, $message, $lat, $lng, $at, json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+
+        (new MailService())->sendAlert(
+            'FleetTrack alert: ' . strtoupper($type),
+            $message . PHP_EOL . 'Vehicle ID: ' . $vehicleId . PHP_EOL . 'Coordinates: ' . $lat . ', ' . $lng . PHP_EOL . 'Time: ' . $at
+        );
     }
 
     private function distanceMeters(float $lat1, float $lng1, float $lat2, float $lng2): float

@@ -14,7 +14,10 @@ use App\Models\User;
 
 final class AuthController
 {
-    public function showLogin(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function showLogin(Request $request, array $params): Response
     {
         if (Auth::check()) {
             return Response::redirect('/');
@@ -26,7 +29,10 @@ final class AuthController
         ]));
     }
 
-    public function login(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function login(Request $request, array $params): Response
     {
         if (!Csrf::verify($request->input('_csrf_token'))) {
             return Response::html('403 - Invalid CSRF token', 403);
@@ -71,7 +77,10 @@ final class AuthController
         return Response::redirect('/');
     }
 
-    public function logout(Request $request, array $params): Response
+    /**
+ * @param array<string, mixed> $params
+ */
+public function logout(Request $request, array $params): Response
     {
         if (!Csrf::verify($request->input('_csrf_token'))) {
             return Response::html('403 - Invalid CSRF token', 403);
