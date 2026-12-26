@@ -1,0 +1,176 @@
+﻿openapi: 3.1.0
+info:
+  title: FleetTrack GPS Tracking API
+  version: 1.0.0
+  description: >
+    GPS ingestion and live fleet tracking API.
+    GPS ingestion endpoints require an active device API key.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://fleettrack.example.com
+    description: Production placeholder
+
+tags:
+  - name: GPS Ingestion
+  - name: Fleet
+  - name: Health
+
+security: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Application health check
+      responses:
+        '200':
+          description: Application is responding
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  app:
+                    type: string
+                    example: FleetTrack
+
+  /api/v1/ping:
+    post:
+      tags: [GPS Ingestion]
+      summary: Submit a single GPS ping
+      description: >
+        Authenticates the device using X-Device-Key. The submitted IMEI must
+        match the authenticated device. Requests are rate limited.
+      security:
+        - DeviceApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GpsPing'
+      responses:
+        '200':
+          description: Ping processed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Invalid GPS payload
+        '401':
+          description: Missing or invalid device API key
+        '403':
+          description: Device inactive or unassigned
+        '429':
+          description: Device API rate limit exceeded
+
+  /api/v1/ping/batch:
+    post:
+      tags: [GPS Ingestion]
+      summary: Submit a batch of GPS pings
+      description: >
+        Authenticates once per request and accepts a batch of 1 to 100 pings.
+        Device request rate limits apply to the HTTP request.
+      security:
+        - DeviceApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pings]
+              properties:
+                pings:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    $ref: '#/components/schemas/GpsPing'
+      responses:
+        '200':
+          description: Batch processed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Invalid batch or payload
+        '401':
+          description: Missing or invalid device API key
+        '403':
+          description: Device inactive or unassigned
+        '429':
+          description: Device API rate limit exceeded
+
+  /api/v1/fleet/live:
+    get:
+      tags: [Fleet]
+      summary: Retrieve live fleet tracking information
+      description: Authentication requirements depend on application route/controller configuration.
+      responses:
+        '200':
+          description: Live fleet data
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+components:
+  securitySchemes:
+    DeviceApiKey:
+      type: apiKey
+      in: header
+      name: X-Device-Key
+
+  schemas:
+    GpsPing:
+      type: object
+      required:
+        - imei
+        - ts
+        - lat
+        - lng
+        - speed
+        - heading
+        - ignition
+      properties:
+        imei:
+          type: string
+          description: Device IMEI
+          example: '860123456789012'
+        ts:
+          type: string
+          format: date-time
+          description: GPS timestamp
+          example: '2026-12-25T12:00:00Z'
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+          example: 28.5921
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+          example: 77.4012
+        speed:
+          type: number
+          minimum: 0
+          example: 42.5
+        heading:
+          type: number
+          minimum: 0
+          maximum: 360
+          example: 180
+        ignition:
+          type: boolean
+          example: true
