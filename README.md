@@ -91,3 +91,26 @@ It does not claim to use real GPS tracking hardware.
 ## License
 
 MIT
+
+## Phase 10 — Redis live fleet cache
+
+The `/api/v1/fleet/live` response is cached in Redis for 2 seconds. A newly
+stored GPS ping invalidates the cache. Redis is an optimization only: connection
+or command failures are treated as cache misses, so MySQL remains the source of
+truth and ping ingestion is not rejected when Redis is unavailable.
+
+Docker Compose starts a Redis 7 Alpine service automatically. Redis is internal
+to the Compose network and is not published to the host. The cache currently
+uses one fleet-wide key; if tenant isolation is added later, cache keys must
+include the tenant identity before enabling tenant-specific data.
+
+To apply after pulling the updated source, rebuild the app and start Redis:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Check the live endpoint after logging in; JSON includes `cache: "hit"` or
+`cache: "miss"` for operational visibility. Do not use the cache marker as a
+security or authorization signal.
