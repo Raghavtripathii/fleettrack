@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+
+use App\Core\RedisCache;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
@@ -77,6 +79,11 @@ private function process(array $device, array $data): Response
         }
 
         $result = $this->service->ingest($device, $data);
+
+        if (!$result['duplicate']) {
+            // Best-effort invalidation; Redis outage must not fail GPS ingestion.
+            (new RedisCache())->delete(RedisCache::liveFleetKey());
+        }
 
         if ($result['duplicate']) {
             return Response::json([
