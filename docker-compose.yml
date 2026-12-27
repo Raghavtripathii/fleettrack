@@ -1,4 +1,4 @@
-﻿services:
+services:
   app:
     build: .
     ports:
@@ -19,7 +19,11 @@
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       SMTP_AUTH: "false"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     depends_on:
+      redis:
+        condition: service_started
       mysql:
         condition: service_healthy
       mailpit:
@@ -42,6 +46,13 @@
       interval: 5s
       timeout: 3s
       retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    expose:
+      - "6379"
     restart: unless-stopped
 
   mailpit:
