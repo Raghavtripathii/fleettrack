@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers\Api;
 
 use App\Core\Database;
+use App\Core\RedisCache;
 use App\Core\Response;
 use App\Middleware\AuthMiddleware;
 
@@ -19,6 +20,14 @@ public function index($request, array $params): Response
 
         if ($guard !== null) {
             return $guard;
+        }
+
+        $cache = new RedisCache();
+        $cacheKey = RedisCache::liveFleetKey();
+        $cached = $cache->getJson($cacheKey);
+        if ($cached !== null) {
+            $cached['cache'] = 'hit';
+            return Response::json($cached);
         }
 
         $sql = "
@@ -52,10 +61,15 @@ public function index($request, array $params): Response
             ->query($sql)
             ->fetchAll();
 
-        return Response::json([
+        $payload = [
             'success' => true,
             'count' => count($vehicles),
-            'vehicles' => $vehicles
-        ]);
+            'vehicles' => $vehicles,
+        ];
+
+        // Two-second TTL limits stale vehicle status while cutting repeated DB reads.
+        $cache->setJson($cacheKey, $payload, 2);
+        $payload['cache'] = 'miss';
+        return Response::json($payload);
     }
 }
