@@ -20,7 +20,7 @@ vehicle tracking, GPS ingestion, device authentication, and fleet management.
 
 ## Requirements
 
-- PHP 8.2+
+- PHP 8.3+
 - Composer
 - MySQL 8 or MariaDB
 - Apache or PHP development server
@@ -40,7 +40,7 @@ Install dependencies:
 composer install
 ```
 
-Copy `.env.example` to `.env`.
+Copy `.env.example` to `.env`. Set a unique seed admin password (at least 12 characters) if creating demo data. For TiDB or any production database, configure verified TLS. See [Render deployment runbook](docs/RENDER_DEPLOYMENT.md).
 
 Create the database:
 
@@ -72,7 +72,7 @@ http://127.0.0.1:8080
 
 ## Current Status
 
-Phase 0 - Foundation
+Phase 10 - Fleet tracking, trips, alerts, reports and Redis cache
 
 - Composer and PSR-4
 - MVC routing
