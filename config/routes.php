@@ -15,6 +15,7 @@ use App\Controllers\GeofenceController;
 use App\Controllers\AlertController;
 use App\Controllers\ReportController;
 use App\Core\Response;
+use App\Core\Database;
 use App\Core\Router;
 
 return static function (Router $router): void {
@@ -99,4 +100,15 @@ return static function (Router $router): void {
             'app' => 'FleetTrack'
         ])
     );
+    // Readiness checks the required database, but not optional Redis.
+    $router->get('/ready', static function ($request, $params): Response {
+        try {
+            Database::connect()->query('SELECT 1')->fetchColumn();
+            return Response::json(['status' => 'ready']);
+        } catch (\Throwable $e) {
+            error_log('FleetTrack database readiness check failed.');
+            return Response::json(['status' => 'not_ready'], 503);
+        }
+    });
+
 };
