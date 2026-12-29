@@ -49,6 +49,21 @@ final class TripService
             throw new RuntimeException('Vehicle not found.');
         }
 
+        $stateQuery = $pdo->prepare(
+            'SELECT last_ping_at, current_trip_id, idle_since_at, status
+             FROM vehicle_state WHERE vehicle_id = ? FOR UPDATE'
+        );
+        $stateQuery->execute([$vehicleId]);
+        $state = $stateQuery->fetch(PDO::FETCH_ASSOC);
+        if ($state && $recordedAt <= (string) $state['last_ping_at']) {
+            return [
+                'current_trip_id' => $state['current_trip_id'] === null ? null : (int) $state['current_trip_id'],
+                'idle_since_at' => $state['idle_since_at'],
+                'status' => $state['status'],
+                'ignored_out_of_order' => true,
+            ];
+        }
+
         // A trip belongs to one specific device.
         $q = $pdo->prepare(
             'SELECT id, started_at, distance_km, max_speed, idle_seconds
@@ -75,20 +90,6 @@ final class TripService
         );
         $prevQ->execute([$vehicleId, $deviceId, $recordedAt]);
         $previous = $prevQ->fetch(PDO::FETCH_ASSOC);
-
-        // Reject out-of-order GPS data.
-        if ($previous) {
-            $previousTime = strtotime($previous['recorded_at']);
-
-            if ($previousTime !== false && $previousTime >= $now) {
-                return [
-                    'current_trip_id' => $trip ? (int)$trip['id'] : null,
-                    'idle_since_at' => null,
-                    'status' => 'offline',
-                    'ignored_out_of_order' => true,
-                ];
-            }
-        }
 
         $moving = $ignition && $speed >= 1.0;
 
@@ -120,7 +121,10 @@ final class TripService
         }
 
         $tripId = $trip ? (int)$trip['id'] : null;
-        $idleSince = null;
+        $idleSince = $ignition && !$moving
+            ? (($state && $state['status'] === 'idle' && $state['idle_since_at'] !== null)
+                ? (string) $state['idle_since_at'] : $recordedAt)
+            : null;
 
         if ($trip) {
             $segment = 0.0;
@@ -181,8 +185,9 @@ final class TripService
             $idleSeconds = (int)$trip['idle_seconds'];
 
             // Count consecutive stopped intervals.
-            if (!$moving && $previous && !(bool)$previous['ignition']) {
-                if ($previousTime !== false && $now > $previousTime) {
+            if ($previous && (bool)$previous['ignition'] && (float)$previous['speed_kmh'] < 1.0
+                && $tripStart !== false && $previousTime !== false && $previousTime >= $tripStart) {
+                if ($now > $previousTime) {
                     $idleSeconds += min($now - $previousTime, 300);
                 }
             }
@@ -220,20 +225,14 @@ final class TripService
 
                 $tripId = null;
             } elseif (!$moving) {
-                $idleSince = $previous && !(bool)$previous['ignition']
-                    ? $previous['recorded_at']
-                    : $recordedAt;
-
-                $idleStart = strtotime($idleSince);
+                $idleStart = $idleSince === null ? false : strtotime($idleSince);
 
                 if (
                     $idleStart !== false
                     && $now - $idleStart >= $timeout * 60
                 ) {
-                    $endTime = gmdate(
-                        'Y-m-d H:i:s',
-                        $idleStart + $timeout * 60
-                    );
+                    // Close on the observed ping; keep elapsed metrics consistent.
+                    $endTime = $recordedAt;
 
                     $this->finish(
                         $pdo,
@@ -244,7 +243,7 @@ final class TripService
                     );
 
                     $tripId = null;
-                    $idleSince = null;
+                    // Preserve the idle episode for longer-duration idle alerts.
                 }
             }
         }
