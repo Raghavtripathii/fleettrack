@@ -78,7 +78,7 @@ private function process(array $device, array $data): Response
             ], 422);
         }
 
-        $result = $this->service->ingest($device, $data);
+        $result = $this->service->ingest($device, $data, true);
 
         if (!$result['duplicate']) {
             // Best-effort invalidation; Redis outage must not fail GPS ingestion.

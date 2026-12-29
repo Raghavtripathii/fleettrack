@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\View;
 ?>
 <!DOCTYPE html>

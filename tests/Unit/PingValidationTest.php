@@ -53,4 +53,17 @@ final class PingValidationTest extends TestCase
         $this->expectException(RuntimeException::class);
         (new PingService())->validate($payload);
     }
+
+    public function testExplicitUtcTimestampIsNormalizedInIndiaTimezone(): void
+    {
+        $old = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Asia/Kolkata');
+            $payload = $this->validPayload();
+            $payload['ts'] = '2025-01-01T10:00:00Z';
+            self::assertSame('2025-01-01 10:00:00', (new PingService())->validate($payload)['ts']);
+        } finally {
+            date_default_timezone_set($old);
+        }
+    }
 }

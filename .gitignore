@@ -43,3 +43,7 @@ FleetTrack_Phase8_Installer.ps1
 phpunit.cache
 phase8_backup_*/
 phase8_fastfix/
+
+# Never commit environment-specific secrets
+.env.*
+!.env.example

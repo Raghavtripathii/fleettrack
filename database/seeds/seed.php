@@ -23,7 +23,7 @@ try {
     $check->execute(['email' => $email]);
 
     if (!$check->fetch()) {
-        $password = $_ENV['SEED_ADMIN_PASSWORD'] ?? '';
+        $password = (string) \App\Core\Config::get('SEED_ADMIN_PASSWORD', '');
 
         if (strlen($password) < 12) {
             throw new RuntimeException(

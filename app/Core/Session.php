@@ -14,10 +14,12 @@ final class Session
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
 
+        session_name((string) Config::get('SESSION_NAME', 'FLEETTRACK_SESSION'));
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
-            'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'secure' => Config::get('APP_ENV') === 'production'
+                || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

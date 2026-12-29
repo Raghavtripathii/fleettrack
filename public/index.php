@@ -22,13 +22,25 @@ if (
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
-$dotenv->safeLoad();
+try {
+    $dotenv->safeLoad();
+} catch (\Throwable $e) {
+    error_log('FleetTrack configuration could not be loaded.');
+    http_response_code(500);
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode([
+        'status' => 'error',
+        'message' => 'Application configuration invalid.'
+    ]);
+    exit;
+}
 
-date_default_timezone_set($_ENV['APP_TIMEZONE'] ?? 'Asia/Kolkata');
+// Store and compare all backend timestamps in UTC.
+date_default_timezone_set('UTC');
 
 ErrorHandler::register();
 
-Session::start();
+// Start browser sessions lazily; GPS ingestion and health checks are stateless.
 
 $router = new Router();
 
