@@ -92,9 +92,11 @@ public function validate(array $data): array
  * @param array<string, mixed> $data
  * @return array{duplicate: bool, trip_id?: int|null, ignored_out_of_order?: bool}
  */
-public function ingest(array $device, array $data): array
+public function ingest(array $device, array $data, bool $normalized = false): array
     {
-        $data = $this->validate($data);
+        if (!$normalized) {
+            $data = $this->validate($data);
+        }
 
         $pdo = Database::connect();
         $pdo->beginTransaction();
