@@ -16,11 +16,19 @@ unset($_SESSION['_flash_message'], $_SESSION['_flash_ok']);
     <label>Center longitude<input id="center-lng" name="center_lng" type="number" step="any" min="-180" max="180" required></label>
     <label>Radius (meters)<input id="radius-m" name="radius_m" type="number" min="25" max="100000" value="500" required></label>
     <p>Click the map to set the center. Drag the circle to move it; use the radius field to resize it.</p>
-    <label>Assign vehicles (Ctrl/Command-click for multiple)
-        <select name="vehicle_ids[]" multiple size="5">
-            <?php foreach ($vehicles as $vehicle): ?><option value="<?= (int)$vehicle['id'] ?>"><?= View::e($vehicle['reg_no'] . ' — ' . $vehicle['name']) ?></option><?php endforeach; ?>
-        </select>
-    </label>
+    <fieldset style="border:1px solid #dbe2ea;padding:12px;margin:12px 0;border-radius:8px;">
+        <legend>Assign vehicles</legend>
+        <?php if (!$vehicles): ?>
+            <p>No active vehicles available.</p>
+        <?php endif; ?>
+        <?php foreach ($vehicles as $vehicle): ?>
+            <label style="display:block;padding:8px 0;">
+                <input type="checkbox" name="vehicle_ids[]" value="<?= (int)$vehicle['id'] ?>" style="width:auto;">
+                <?= View::e($vehicle['reg_no'] . ' - ' . $vehicle['name']) ?>
+            </label>
+        <?php endforeach; ?>
+        <p>Vehicles must be assigned to receive geofence alerts.</p>
+    </fieldset>
     <button type="submit">Create Geofence</button>
 </form>
 <h2>Existing Geofences</h2>
@@ -35,11 +43,22 @@ unset($_SESSION['_flash_message'], $_SESSION['_flash_ok']);
         <label>Longitude<input name="center_lng" type="number" step="any" value="<?= View::e($fence['center_lng']) ?>" required></label>
         <label>Radius (m)<input name="radius_m" type="number" min="25" max="100000" value="<?= View::e($fence['radius_m']) ?>" required></label>
         <label><input style="width:auto" type="checkbox" name="is_active" value="1" <?= $fence['is_active'] ? 'checked' : '' ?>> Active</label>
-        <label>Assigned vehicles (reselect to update)
-            <select name="vehicle_ids[]" multiple size="4">
-                <?php foreach ($vehicles as $vehicle): ?><option value="<?= (int)$vehicle['id'] ?>"><?= View::e($vehicle['reg_no'] . ' — ' . $vehicle['name']) ?></option><?php endforeach; ?>
-            </select>
-        </label>
+        <fieldset style="border:1px solid #dbe2ea;padding:12px;margin:12px 0;border-radius:8px;">
+            <legend>Assigned vehicles</legend>
+            <?php foreach ($vehicles as $vehicle): ?>
+                <label style="display:block;padding:8px 0;">
+                    <input
+                        type="checkbox"
+                        name="vehicle_ids[]"
+                        value="<?= (int)$vehicle['id'] ?>"
+                        style="width:auto;"
+                        <?= in_array((int)$vehicle['id'], $assignedVehicleIds[(int)$fence['id']] ?? [], true) ? 'checked' : '' ?>
+                    >
+                    <?= View::e($vehicle['reg_no'] . ' - ' . $vehicle['name']) ?>
+                </label>
+            <?php endforeach; ?>
+            <p>Check the vehicles to assign, then save changes.</p>
+        </fieldset>
         <button type="submit">Save Changes</button>
     </form>
     <form method="post" action="/geofences/<?= (int)$fence['id'] ?>/delete" onsubmit="return confirm('Delete this geofence and its vehicle assignments?')">
