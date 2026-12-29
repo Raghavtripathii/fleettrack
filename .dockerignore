@@ -6,3 +6,15 @@ node_modules
 .phpstan-cache
 PHASE7_PROJECT_CONTEXT.txt
 *.zip
+
+.env.*
+!.env.example
+*.log
+coverage/
+.phpunit.result.cache
+.phpunit-cache/
+phase*_backup_*/
+phase8_fastfix/
+fix-phpstan.php
+fix-remaining.php
+phpstan-errors.txt
