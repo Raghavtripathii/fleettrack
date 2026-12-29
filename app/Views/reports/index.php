@@ -75,7 +75,7 @@ $pct = $total > 0 ? ((int)$r['moving_seconds'] / $total) * 100 : 0;
 <?php if ($auditPage < $auditPages): ?><a href="/reports?from=<?= View::e($from) ?>&to=<?= View::e($to) ?>&audit_page=<?= $auditPage+1 ?>">Next</a><?php endif; ?>
 </p>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 <script>
 const reportLabels = <?= json_encode($labels, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>;
 const reportDistances = <?= json_encode($distances) ?>;
