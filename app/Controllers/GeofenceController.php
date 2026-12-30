@@ -14,6 +14,8 @@ use App\Middleware\RoleMiddleware;
 use PDO;
 use Throwable;
 
+use App\Services\AuditService;
+
 final class GeofenceController
 {
     /**
@@ -71,6 +73,7 @@ public function store(Request $request, array $params): Response
             foreach ($this->selectedVehicleIds($request) as $vehicleId) {
                 $assign->execute([$vehicleId, $id]);
             }
+            AuditService::record($pdo, (int) Auth::userId(), 'create', 'geofence', $id, $request->ip());
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -99,6 +102,13 @@ public function update(Request $request, array $params): Response
         $pdo->beginTransaction();
 
         try {
+            $lock = $pdo->prepare('SELECT id FROM geofences WHERE id = ? FOR UPDATE');
+            $lock->execute([$id]);
+            if ($lock->fetchColumn() === false) {
+                $pdo->rollBack();
+                return $this->redirectWithMessage('Geofence not found.', false);
+            }
+
             $q = $pdo->prepare(
                 'UPDATE geofences SET name = ?, center_lat = ?, center_lng = ?, radius_m = ?, is_active = ? WHERE id = ?'
             );
@@ -139,6 +149,7 @@ public function update(Request $request, array $params): Response
                 $assign->execute([$vehicleId, $id]);
             }
 
+            AuditService::record($pdo, (int) Auth::userId(), 'update', 'geofence', $id, $request->ip());
             $pdo->commit();
 
         } catch (Throwable $e) {
@@ -160,8 +171,18 @@ public function delete(Request $request, array $params): Response
         if ($guard = RoleMiddleware::allow(['admin', 'manager'])) return $guard;
         if (!Csrf::verify($request->input('_csrf_token'))) return Response::html('<h1>403 CSRF validation failed</h1>', 403);
         $id = filter_var($params['id'] ?? null, FILTER_VALIDATE_INT);
-        if ($id) Database::connect()->prepare('DELETE FROM geofences WHERE id = ?')->execute([$id]);
-        return $this->redirectWithMessage('Geofence deleted.', true);
+        if (!$id || $id < 1) return $this->redirectWithMessage('Invalid geofence ID.', false);
+        $pdo = Database::connect();
+        $deleted = AuditService::transaction($pdo, static function () use ($pdo, $request, $id): bool {
+            $q = $pdo->prepare('DELETE FROM geofences WHERE id = ?');
+            $q->execute([$id]);
+            if ($q->rowCount() !== 1) {
+                return false;
+            }
+            AuditService::record($pdo, (int) Auth::userId(), 'delete', 'geofence', $id, $request->ip());
+            return true;
+        });
+        return $this->redirectWithMessage($deleted ? 'Geofence deleted.' : 'Geofence not found.', $deleted);
     }
 
     /** @return list<int> */
