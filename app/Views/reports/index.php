@@ -59,7 +59,9 @@ $pct = $total > 0 ? ((int)$r['moving_seconds'] / $total) * 100 : 0;
 </tr><?php endforeach; ?>
 </tbody></table></div>
 
+<?php if ($showAudit): ?>
 <h2>Audit log viewer</h2>
+<p>Administrative activity (UTC). IP is the observed connection address.</p>
 <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
 <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Entity ID</th><th>IP</th><th>Metadata</th></tr></thead><tbody>
 <?php if (!$auditLogs): ?><tr><td colspan="7">No audit entries in this date range.</td></tr><?php endif; ?>
@@ -74,6 +76,7 @@ $pct = $total > 0 ? ((int)$r['moving_seconds'] / $total) * 100 : 0;
 <?php if ($auditPage > 1): ?><a href="/reports?from=<?= View::e($from) ?>&to=<?= View::e($to) ?>&audit_page=<?= $auditPage-1 ?>">Previous</a><?php endif; ?>
 <?php if ($auditPage < $auditPages): ?><a href="/reports?from=<?= View::e($from) ?>&to=<?= View::e($to) ?>&audit_page=<?= $auditPage+1 ?>">Next</a><?php endif; ?>
 </p>
+<?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 <script>
