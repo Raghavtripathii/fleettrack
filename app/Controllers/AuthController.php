@@ -12,6 +12,8 @@ use App\Core\Validator;
 use App\Core\View;
 use App\Models\User;
 
+use App\Services\AuditService;
+
 final class AuthController
 {
     /**
@@ -73,6 +75,7 @@ public function login(Request $request, array $params): Response
 
         RateLimiter::clear($email, $ip);
         Auth::login($user);
+        AuditService::recordSession($request, 'login');
 
         return Response::redirect('/');
     }
@@ -86,6 +89,7 @@ public function logout(Request $request, array $params): Response
             return Response::html('403 - Invalid CSRF token', 403);
         }
 
+        AuditService::recordSession($request, 'logout');
         Auth::logout();
 
         return Response::redirect('/login');

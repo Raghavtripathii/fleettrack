@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Response;
 use App\Core\View;
@@ -106,31 +107,38 @@ public function index($request, array $params = []): Response
         $q->execute([$from, $to]);
         $chartRows = $q->fetchAll();
 
-        // Recent audit activity, paginated by newest first.
-        $auditPage = max(1, min(10000, (int)$request->query('audit_page', 1)));
-        $auditOffset = ($auditPage - 1) * 50;
-        $q = $pdo->prepare(
-            'SELECT l.id,l.action,l.entity,l.entity_id,l.ip,l.meta,l.created_at,u.name AS user_name
-             FROM audit_logs l
-             LEFT JOIN users u ON u.id=l.user_id
-             WHERE l.created_at >= ? AND l.created_at < DATE_ADD(?, INTERVAL 1 DAY)
-             ORDER BY l.created_at DESC,l.id DESC
-             LIMIT 50 OFFSET ' . $auditOffset
-        );
-        $q->execute([$from, $to]);
-        $auditLogs = $q->fetchAll();
+        $showAudit = Auth::role() === 'admin';
+        $auditLogs = [];
+        $auditPage = 1;
+        $auditPages = 1;
+        if ($showAudit) {
+            // Recent audit activity, paginated by newest first.
+            $auditPage = max(1, min(10000, (int)$request->query('audit_page', 1)));
+            $auditOffset = ($auditPage - 1) * 50;
+            $q = $pdo->prepare(
+                'SELECT l.id,l.action,l.entity,l.entity_id,l.ip,l.meta,l.created_at,u.name AS user_name
+                 FROM audit_logs l
+                 LEFT JOIN users u ON u.id=l.user_id
+                 WHERE l.created_at >= ? AND l.created_at < DATE_ADD(?, INTERVAL 1 DAY)
+                 ORDER BY l.created_at DESC,l.id DESC
+                 LIMIT 50 OFFSET ' . $auditOffset
+            );
+            $q->execute([$from, $to]);
+            $auditLogs = $q->fetchAll();
 
-        $auditCount = $pdo->prepare(
-            'SELECT COUNT(*) FROM audit_logs
-             WHERE created_at >= ? AND created_at < DATE_ADD(?, INTERVAL 1 DAY)'
-        );
-        $auditCount->execute([$from, $to]);
-        $auditPages = max(1, (int)ceil((int)$auditCount->fetchColumn() / 50));
+            $auditCount = $pdo->prepare(
+                'SELECT COUNT(*) FROM audit_logs
+                 WHERE created_at >= ? AND created_at < DATE_ADD(?, INTERVAL 1 DAY)'
+            );
+            $auditCount->execute([$from, $to]);
+            $auditPages = max(1, (int)ceil((int)$auditCount->fetchColumn() / 50));
+        }
 
         return Response::html(View::render('reports/index', [
             'from'=>$from, 'to'=>$to, 'daily'=>$daily,
             'utilization'=>$utilization, 'overspeeders'=>$overspeeders,
             'chartRows'=>$chartRows, 'auditLogs'=>$auditLogs,
+            'showAudit'=>$showAudit,
             'auditPage'=>$auditPage, 'auditPages'=>$auditPages
         ]));
     }

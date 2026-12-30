@@ -5,12 +5,15 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Csrf;
+use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Validator;
 use App\Core\View;
 use App\Models\Device;
 use App\Models\Vehicle;
+
+use App\Services\AuditService;
 
 final class DeviceController
 {
@@ -80,7 +83,12 @@ public function store(Request $request, array $params): Response
             ]), 422);
         }
 
-        $created = Device::create($imei, $vehicleId);
+        $pdo = Database::connect();
+        $created = AuditService::transaction($pdo, static function () use ($pdo, $request, $imei, $vehicleId): array {
+            $created = Device::create($imei, $vehicleId);
+            AuditService::record($pdo, (int) Auth::userId(), 'create', 'device', (int) $created['id'], $request->ip());
+            return $created;
+        });
 
         return Response::html(View::render('devices/show-key', [
             'device' => Device::find($created['id']),
@@ -128,7 +136,11 @@ public function assign(Request $request, array $params): Response
             ? (int) $request->input('vehicle_id')
             : null;
 
-        Device::setVehicle($id, $vehicleId);
+        $pdo = Database::connect();
+        AuditService::transaction($pdo, static function () use ($pdo, $request, $id, $vehicleId): void {
+            Device::setVehicle($id, $vehicleId);
+            AuditService::record($pdo, (int) Auth::userId(), 'assign', 'device', $id, $request->ip());
+        });
 
         return Response::redirect('/devices');
     }
@@ -156,7 +168,14 @@ public function rotateKey(Request $request, array $params): Response
             return Response::html('Cannot rotate key for inactive device', 409);
         }
 
-        $rotated = Device::rotateApiKey($id);
+        $pdo = Database::connect();
+        $rotated = AuditService::transaction($pdo, static function () use ($pdo, $request, $id): ?array {
+            $rotated = Device::rotateApiKey($id);
+            if ($rotated !== null) {
+                AuditService::record($pdo, (int) Auth::userId(), 'rotate_key', 'device', $id, $request->ip());
+            }
+            return $rotated;
+        });
 
         if (!$rotated) {
             return Response::html('Device key rotation failed', 500);

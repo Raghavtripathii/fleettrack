@@ -5,11 +5,14 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Csrf;
+use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Validator;
 use App\Core\View;
 use App\Models\Driver;
+
+use App\Services\AuditService;
 
 final class DriverController
 {
@@ -65,7 +68,11 @@ public function store(Request $request, array $params): Response
             ]), 422);
         }
 
-        Driver::create($data);
+        $pdo = Database::connect();
+        AuditService::transaction($pdo, static function () use ($pdo, $request, $data): void {
+            $id = Driver::create($data);
+            AuditService::record($pdo, (int) Auth::userId(), 'create', 'driver', $id, $request->ip());
+        });
         return Response::redirect('/drivers');
     }
 
@@ -113,7 +120,11 @@ public function update(Request $request, array $params): Response
             ]), 422);
         }
 
-        Driver::update($id, $data);
+        $pdo = Database::connect();
+        AuditService::transaction($pdo, static function () use ($pdo, $request, $id, $data): void {
+            Driver::update($id, $data);
+            AuditService::record($pdo, (int) Auth::userId(), 'update', 'driver', $id, $request->ip());
+        });
         return Response::redirect('/drivers');
     }
 }
