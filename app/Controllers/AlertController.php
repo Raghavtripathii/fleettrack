@@ -11,6 +11,8 @@ use App\Core\Response;
 use App\Core\View;
 use App\Middleware\AuthMiddleware;
 
+use App\Services\AuditService;
+
 final class AlertController
 {
     /**
@@ -46,9 +48,17 @@ public function acknowledge(Request $request, array $params): Response
         if (!Csrf::verify($request->input('_csrf_token'))) return Response::json(['error' => 'CSRF validation failed'], 403);
         $id = filter_var($params['id'] ?? null, FILTER_VALIDATE_INT);
         if (!$id || $id < 1) return Response::json(['error' => 'Invalid alert ID'], 422);
-        $q = Database::connect()->prepare('UPDATE alerts SET acknowledged_by = ?, acknowledged_at = UTC_TIMESTAMP() WHERE id = ? AND acknowledged_at IS NULL');
-        $q->execute([Auth::userId(), $id]);
-        $count = (int)Database::connect()->query('SELECT COUNT(*) FROM alerts WHERE acknowledged_at IS NULL')->fetchColumn();
-        return Response::json(['ok' => true, 'acknowledged' => $q->rowCount() > 0, 'unread' => $count]);
+        $pdo = Database::connect();
+        $acknowledged = AuditService::transaction($pdo, static function () use ($pdo, $request, $id): bool {
+            $q = $pdo->prepare('UPDATE alerts SET acknowledged_by = ?, acknowledged_at = UTC_TIMESTAMP() WHERE id = ? AND acknowledged_at IS NULL');
+            $q->execute([Auth::userId(), $id]);
+            if ($q->rowCount() !== 1) {
+                return false;
+            }
+            AuditService::record($pdo, (int) Auth::userId(), 'acknowledge', 'alert', $id, $request->ip());
+            return true;
+        });
+        $count = (int)$pdo->query('SELECT COUNT(*) FROM alerts WHERE acknowledged_at IS NULL')->fetchColumn();
+        return Response::json(['ok' => true, 'acknowledged' => $acknowledged, 'unread' => $count]);
     }
 }
