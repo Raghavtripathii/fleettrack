@@ -13,6 +13,8 @@ use App\Core\View;
 use App\Models\Driver;
 use App\Models\Vehicle;
 
+use App\Services\AuditService;
+
 final class VehicleController
 {
     private function guard(bool $write = false): ?Response
@@ -88,7 +90,11 @@ public function store(Request $request, array $params): Response
             ]), 422);
         }
 
-        Vehicle::create($data);
+        $pdo = Database::connect();
+        AuditService::transaction($pdo, static function () use ($pdo, $request, $data): void {
+            $id = Vehicle::create($data);
+            AuditService::record($pdo, (int) Auth::userId(), 'create', 'vehicle', $id, $request->ip());
+        });
         return Response::redirect('/vehicles');
     }
 
@@ -144,7 +150,11 @@ public function update(Request $request, array $params): Response
             ]), 422);
         }
 
-        Vehicle::update($id, $data);
+        $pdo = Database::connect();
+        AuditService::transaction($pdo, static function () use ($pdo, $request, $id, $data): void {
+            Vehicle::update($id, $data);
+            AuditService::record($pdo, (int) Auth::userId(), 'update', 'vehicle', $id, $request->ip());
+        });
         return Response::redirect('/vehicles/' . $id);
     }
 
