@@ -4,11 +4,15 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Csrf;
+use App\Core\Auth;
+use App\Core\Database;
 use App\Core\Response;
 use App\Core\Validator;
 use App\Core\View;
 use App\Models\User;
 use App\Middleware\RoleMiddleware;
+
+use App\Services\AuditService;
 
 final class UserController
 {
@@ -72,7 +76,11 @@ public function store($request, array $params): Response
         }
 
         try {
-            User::create($name, $email, $password, $role);
+            $pdo = Database::connect();
+            AuditService::transaction($pdo, static function () use ($pdo, $request, $name, $email, $password, $role): void {
+                $id = User::create($name, $email, $password, $role);
+                AuditService::record($pdo, (int) Auth::userId(), 'create', 'user', $id, $request->ip());
+            });
         } catch (\PDOException $e) {
             return Response::html(View::render('users/create', [
                 'errors' => ['general' => ['Unable to create user. Email may already exist.']],
