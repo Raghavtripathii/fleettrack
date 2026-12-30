@@ -1,0 +1,51 @@
+name: FleetTrack Offline Alerts
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3-59/5 * * * *'
+
+permissions: {}
+
+concurrency:
+  group: fleettrack-offline-production
+  cancel-in-progress: false
+
+jobs:
+  check-offline:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.OFFLINE_JOB_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run authenticated offline check
+        shell: bash
+        env:
+          OFFLINE_JOB_TOKEN: ${{ secrets.OFFLINE_JOB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$OFFLINE_JOB_TOKEN" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "Missing or invalid OFFLINE_JOB_TOKEN."
+            exit 1
+          fi
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+          code="$(curl --silent --show-error --connect-timeout 15 --max-time 120 \
+            --retry 1 --retry-delay 5 --retry-max-time 130 \
+            --request POST \
+            --header "X-FleetTrack-Job-Key: $OFFLINE_JOB_TOKEN" \
+            --output "$response" --write-out '%{http_code}' \
+            https://fleettrack-31l7.onrender.com/api/v1/jobs/check-offline)"
+          if [[ "$code" != 200 ]]; then
+            echo "Offline check failed: HTTP $code"
+            exit 1
+          fi
+          python3 - "$response" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              result = json.load(f)
+          count = result.get("newly_offline")
+          if result.get("status") != "ok" or type(count) is not int or count < 0:
+              raise SystemExit("Unexpected offline checker response.")
+          print(f"Offline check successful. Newly offline vehicles: {count}")
+          PY

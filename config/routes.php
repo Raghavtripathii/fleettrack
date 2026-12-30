@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Controllers\Api\PingController;
+use App\Controllers\Api\OfflineJobController;
 use App\Controllers\Api\LiveTrackingController;
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
@@ -74,6 +75,9 @@ return static function (Router $router): void {
     $router->post('/api/v1/ping', [$ping, 'single']);
     $router->post('/api/v1/ping/batch', [$ping, 'batch']);
     $router->get('/api/v1/fleet/live', [$liveTracking, 'index']);
+
+    // Authenticated cloud scheduler, independent of browser sessions.
+    $router->post('/api/v1/jobs/check-offline', [new OfflineJobController(), 'run']);
 
     // Trips 
     $router->get('/trips', [$tripsController, 'index']);
