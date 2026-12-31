@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 use App\Core\View;
+use App\Core\Auth;
+$canAcknowledge = in_array(Auth::role(), ['admin', 'manager'], true);
 ?>
 <div class="page-heading"><div><h1>Alerts</h1><p>Review and acknowledge fleet events. Timestamps are UTC.</p></div><span id="unread-badge" class="status-pill tone-offline"><?= (int)$unread ?> unread</span></div>
 <form method="get" action="/alerts" class="filter-bar">
@@ -24,7 +26,7 @@ use App\Core\View;
 <td class="wrap-cell"><?= View::e($alert['reg_no'] . ' — ' . $alert['vehicle_name']) ?></td>
 <td><span class="status-pill <?= in_array($alert['type'], ['overspeed','offline'], true) ? 'tone-offline' : ($alert['type'] === 'idle' ? 'tone-idle' : 'tone-neutral') ?>"><?= View::e(str_replace('_',' ',$alert['type'])) ?></span></td>
 <td class="wrap-cell"><?= View::e($alert['message']) ?></td>
-<td><?php if ($alert['acknowledged_at']): ?>Acknowledged<?= $alert['acknowledged_name'] ? ' by '.View::e($alert['acknowledged_name']) : '' ?><?php else: ?><button type="button" class="ack-btn" data-id="<?= (int)$alert['id'] ?>">Acknowledge</button><?php endif; ?></td>
+<td><?php if ($alert['acknowledged_at']): ?>Acknowledged<?= $alert['acknowledged_name'] ? ' by '.View::e($alert['acknowledged_name']) : '' ?><?php elseif ($canAcknowledge): ?><button type="button" class="ack-btn" data-id="<?= (int)$alert['id'] ?>">Acknowledge</button><?php else: ?>Unread<?php endif; ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody></table></div>
