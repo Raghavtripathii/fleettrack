@@ -55,7 +55,7 @@ $pct = $total > 0 ? ((int)$r['moving_seconds'] / $total) * 100 : 0;
 <thead><tr><th>Vehicle</th><th>Name</th><th>Overspeed alerts</th><th>Last event</th></tr></thead><tbody>
 <?php if (!$overspeeders): ?><tr><td colspan="4">No overspeed alerts in this date range.</td></tr><?php endif; ?>
 <?php foreach ($overspeeders as $r): ?><tr>
-<td><?= View::e($r['reg_no']) ?></td><td><?= View::e($r['name']) ?></td>
+<td><?= View::e($r['reg_no']) ?></td><td class="wrap-cell"><?= View::e($r['name']) ?></td>
 <td><?= (int)$r['overspeed_count'] ?></td><td><?= View::e($r['last_overspeed']) ?></td>
 </tr><?php endforeach; ?>
 </tbody></table></div>
@@ -67,10 +67,10 @@ $pct = $total > 0 ? ((int)$r['moving_seconds'] / $total) * 100 : 0;
 <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Entity ID</th><th>IP</th><th>Metadata</th></tr></thead><tbody>
 <?php if (!$auditLogs): ?><tr><td colspan="7">No audit entries in this date range.</td></tr><?php endif; ?>
 <?php foreach ($auditLogs as $r): ?><tr>
-<td><?= View::e($r['created_at']) ?></td><td><?= View::e($r['user_name'] ?? 'System/Deleted user') ?></td>
+<td><?= View::e($r['created_at']) ?></td><td class="wrap-cell"><?= View::e($r['user_name'] ?? 'System/Deleted user') ?></td>
 <td><?= View::e($r['action']) ?></td><td><?= View::e($r['entity']) ?></td>
 <td><?= View::e($r['entity_id'] ?? '') ?></td><td><?= View::e($r['ip'] ?? '') ?></td>
-<td><code><?= View::e($r['meta'] ?? '') ?></code></td>
+<td class="wrap-cell"><code><?= View::e($r['meta'] ?? '') ?></code></td>
 </tr><?php endforeach; ?>
 </tbody></table></div>
 <p>Page <?= (int)$auditPage ?> of <?= (int)$auditPages ?> |
@@ -102,7 +102,7 @@ const chart = new Chart(document.getElementById('dailyChart'), {
     interaction: { mode: 'index', intersect: false },
     scales: {
       y: { beginAtZero: true, title: { display: true, text: 'Distance (km)' } },
-      y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Trips' } }
+      y1: { beginAtZero: true, position: 'right', ticks: { precision: 0 }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Trips' } }
     }
   }
 });
