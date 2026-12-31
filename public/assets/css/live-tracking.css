@@ -42,3 +42,9 @@
 .map-legend span { display:inline-flex; align-items:center; gap:5px; }
 @media(max-width:1160px){ .tracking-grid{grid-template-columns:1fr;} .vehicle-list{max-height:420px;} }
 @media(max-width:650px){ .tracking-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;} .tracking-heading{align-items:flex-start; flex-direction:column;} #fleetMap{height:370px;} .tracking-toolbar>*{flex-basis:100%!important;} .tracking-stat{padding:12px;} }
+
+@media (max-width:650px) {
+    .tracking-toolbar input[type=search], .tracking-toolbar select { width:100%; min-height:44px; }
+    #fleetMap { height:clamp(270px, 50dvh, 390px); }
+    .vehicle-list { max-height:420px; }
+}

@@ -20,7 +20,7 @@ public function index($request, array $params): Response
         $guard = AuthMiddleware::handle();
 
         if ($guard !== null) {
-            return $guard;
+            return Response::json(['error' => 'Unauthenticated'], 401);
         }
 
         $cache = new RedisCache();

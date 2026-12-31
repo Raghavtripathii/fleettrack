@@ -5,25 +5,62 @@ namespace App\Core;
 
 final class Request
 {
-/** @var array<string, mixed> */
+    public const MAX_BODY_BYTES = 1048576;
+    /** @var array<string, mixed> */
     private array $data = [];
+    private ?int $bodyError = null;
 
     public function __construct()
     {
+        $length = $_SERVER['CONTENT_LENGTH'] ?? '0';
+        if (is_numeric($length) && (float) $length > self::MAX_BODY_BYTES) {
+            $this->bodyError = 413;
+            return;
+        }
+
         $this->data = $_POST;
-
-        if (str_contains(
-            strtolower($_SERVER['CONTENT_TYPE'] ?? ''),
-            'application/json'
-        )) {
-            $json = file_get_contents('php://input');
-
-            $decoded = json_decode($json ?: '', true);
-
-            if (is_array($decoded)) {
-                $this->data = $decoded;
+        $type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]));
+        if ($type === 'application/json') {
+            $json = file_get_contents('php://input', false, null, 0, self::MAX_BODY_BYTES + 1);
+            if ($json === false) {
+                $this->bodyError = 400;
+                return;
+            }
+            if (strlen($json) > self::MAX_BODY_BYTES) {
+                $this->bodyError = 413;
+                return;
+            }
+            try {
+                $this->data = self::decodeJsonObject($json);
+            } catch (\JsonException | \InvalidArgumentException) {
+                $this->bodyError = 400;
             }
         }
+    }
+
+    /** @return array<string, mixed> */
+    public static function decodeJsonObject(string $json): array
+    {
+        if (!str_starts_with(ltrim($json), '{')) {
+            throw new \InvalidArgumentException('Expected a JSON object.');
+        }
+        $decoded = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+        if (!is_array($decoded)) {
+            throw new \InvalidArgumentException('Expected a JSON object.');
+        }
+        $object = [];
+        foreach ($decoded as $name => $value) {
+            if (!is_string($name)) {
+                throw new \InvalidArgumentException('Expected named JSON object fields.');
+            }
+            $object[$name] = $value;
+        }
+        return $object;
+    }
+
+    public function bodyError(): ?int
+    {
+        return $this->bodyError;
     }
 
     public function method(): string

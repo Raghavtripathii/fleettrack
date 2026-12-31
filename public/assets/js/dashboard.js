@@ -5,7 +5,7 @@
     const feedback = byId('overview-feedback');
     const refresh = byId('overview-refresh');
     const body = byId('overview-vehicles');
-    let running = false;
+    let previous = null;
     let lastSuccess = null;
     const statusOf = vehicle => statuses.includes(vehicle.status) ? vehicle.status : 'offline';
     function cell(row, text) {
@@ -44,6 +44,7 @@
         sorted.forEach(v => {
             const row = document.createElement('tr');
             const vehicle = cell(row, '');
+            vehicle.className = 'wrap-cell';
             const link = document.createElement('a');
             link.href = '/vehicles/' + encodeURIComponent(String(v.id));
             link.textContent = String(v.reg_no || 'Vehicle');
@@ -52,7 +53,7 @@
             name.className = 'table-subtitle';
             name.textContent = String(v.name || '');
             vehicle.append(name);
-            cell(row, v.driver_name || 'Unassigned');
+            cell(row, v.driver_name || 'Unassigned').className = 'wrap-cell';
             const status = cell(row, '');
             const badge = document.createElement('span');
             badge.className = 'status-pill tone-' + statusOf(v);
@@ -63,30 +64,32 @@
             body.append(row);
         });
     }
-    async function load() {
-        if (running) return;
-        running = true;
-        refresh.disabled = true;
-        feedback.classList.remove('error');
-        feedback.textContent = 'Refreshing fleet status…';
-        try {
-            const response = await fetch('/api/v1/fleet/live', {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}});
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            const data = await response.json();
-            if (data.success !== true || !Array.isArray(data.vehicles)) throw new Error('Unexpected fleet response');
-            render(data.vehicles);
+    const poller = window.createFleetPoller({
+        interval: 30000,
+        onStart() { refresh.disabled = true; if (!lastSuccess) feedback.textContent = 'Loading fleet status…'; },
+        onData(vehicles) {
+            const signature = JSON.stringify(vehicles.map(v => [
+                v.id, v.reg_no, v.name, v.driver_name, v.status, v.speed_kmh, v.last_ping_at
+            ]));
+            if (signature !== previous) {
+                const focused = body.contains(document.activeElement) ? document.activeElement.href : null;
+                render(vehicles);
+                if (focused) [...body.querySelectorAll('a')].find(link => link.href === focused)?.focus({preventScroll: true});
+                previous = signature;
+            }
             lastSuccess = new Date().toLocaleTimeString();
-            feedback.textContent = 'Updated ' + lastSuccess + ' · refreshes every 30 seconds while this page is visible.';
-        } catch (_) {
+            feedback.classList.remove('error');
+            feedback.textContent = 'Updated ' + lastSuccess + ' · refreshes every 30 seconds while visible.';
+        },
+        onError(wait) {
             feedback.classList.add('error');
-            feedback.textContent = lastSuccess ? 'Refresh failed. Showing data from ' + lastSuccess + '.' : 'Fleet data unavailable. Try refreshing or signing in again.';
+            const next = ' Retrying in ' + wait / 1000 + ' seconds.';
+            feedback.textContent = (lastSuccess ? 'Refresh failed. Showing data from ' + lastSuccess + '.' : 'Fleet data unavailable. Try refreshing or signing in again.') + next;
             if (!lastSuccess) empty('Could not load fleet data.');
-        } finally {
-            running = false;
-            refresh.disabled = false;
-        }
-    }
-    refresh.addEventListener('click', load);
-    load();
-    setInterval(() => { if (!document.hidden) load(); }, 30000);
+        },
+        onPause() { feedback.textContent = 'Automatic refresh paused while this tab is hidden.'; },
+        onFinish() { refresh.disabled = false; }
+    });
+    refresh.addEventListener('click', poller.refresh);
+    poller.refresh();
 })();

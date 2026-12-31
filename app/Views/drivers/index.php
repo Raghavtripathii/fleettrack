@@ -9,7 +9,7 @@
         <tr data-filter-empty <?= $drivers ? "hidden" : "" ?>><td colspan="5" class="empty-cell">No drivers found.</td></tr>
     <?php foreach ($drivers as $d): ?>
         <tr data-record data-status="<?= $d['is_active'] ? 'active' : 'inactive' ?>">
-            <td><?= View::e($d['name']) ?></td>
+            <td class="wrap-cell"><?= View::e($d['name']) ?></td>
             <td><?= View::e($d['phone'] ?? '') ?></td>
             <td><?= View::e($d['license_no'] ?? '') ?></td>
             <td><span class="status-pill <?= $d['is_active'] ? 'tone-moving' : 'tone-stopped' ?>"><?= $d['is_active'] ? 'Active' : 'Inactive' ?></span></td>

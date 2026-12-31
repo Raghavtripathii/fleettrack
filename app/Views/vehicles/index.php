@@ -17,9 +17,9 @@ use App\Core\View;
     <?php foreach ($result['items'] as $v): ?>
         <tr data-record data-status="<?= $v['is_active'] ? 'active' : 'inactive' ?>">
             <td><?= View::e($v['reg_no']) ?></td>
-            <td><?= View::e($v['name']) ?></td>
+            <td class="wrap-cell"><?= View::e($v['name']) ?></td>
             <td><?= View::e($v['type']) ?></td>
-            <td><?= View::e($v['driver_name'] ?? 'Unassigned') ?></td>
+            <td class="wrap-cell"><?= View::e($v['driver_name'] ?? 'Unassigned') ?></td>
             <td><span class="status-pill <?= $v['is_active'] ? 'tone-moving' : 'tone-stopped' ?>"><?= $v['is_active'] ? 'Active' : 'Inactive' ?></span></td>
             <td><div class="table-actions"><a href="/vehicles/<?= (int) $v['id'] ?>">View</a>
                 <?php if (in_array(Auth::role(), ['admin','manager'], true)): ?>

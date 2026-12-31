@@ -43,4 +43,5 @@ use App\Core\View;
     <div class="panel-title"><div><h2>Latest vehicle activity</h2><p>Up to six vehicles, sorted by most recent GPS update.</p></div><a href="/vehicles">All vehicles →</a></div>
     <div class="table-wrap"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">Driver</th><th scope="col">Status</th><th scope="col">Speed</th><th scope="col">Last GPS update (UTC)</th></tr></thead><tbody id="overview-vehicles"><tr><td colspan="5" class="empty-cell">Loading fleet data…</td></tr></tbody></table></div>
 </section>
-<script src="/assets/js/dashboard.js?v=1.1" defer></script>
+<script src="/assets/js/fleet-polling.js?v=1.2" defer></script>
+<script src="/assets/js/dashboard.js?v=1.2" defer></script>

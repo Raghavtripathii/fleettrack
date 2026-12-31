@@ -51,10 +51,14 @@ public function store($request, array $params): Response
             return Response::html('403 - Invalid CSRF token', 403);
         }
 
-        $name = trim((string) $request->input('name', ''));
-        $email = strtolower(trim((string) $request->input('email', '')));
-        $password = (string) $request->input('password', '');
-        $role = (string) $request->input('role', 'viewer');
+        $nameInput = $request->input('name');
+        $emailInput = $request->input('email');
+        $name = is_string($nameInput) ? trim($nameInput) : '';
+        $email = is_string($emailInput) ? strtolower(trim($emailInput)) : '';
+        $passwordInput = $request->input('password');
+        $password = is_string($passwordInput) ? $passwordInput : '';
+        $roleInput = $request->input('role', 'viewer');
+        $role = is_string($roleInput) ? $roleInput : '';
 
         $validator = new Validator();
 
@@ -67,9 +71,14 @@ public function store($request, array $params): Response
             $validator->required('role', '');
         }
 
-        if ($validator->fails()) {
+        $errors = $validator->errors();
+        if (strlen($password) > 72 || str_contains($password, "\0")) {
+            $errors['password'][] = 'Password must not exceed 72 bytes or contain null bytes.';
+        }
+
+        if ($errors !== []) {
             return Response::html(View::render('users/create', [
-                'errors' => $validator->errors(),
+                'errors' => $errors,
                 'old' => compact('name', 'email', 'role'),
                 'success' => null,
             ]), 422);

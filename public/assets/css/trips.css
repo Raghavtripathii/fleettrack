@@ -10,3 +10,9 @@
 #trip-slider { flex:1 1 145px; min-width:100px; }
 #trip-point-info { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 15px; margin-top:12px; overflow-wrap:anywhere; color:var(--muted); }
 @media(max-width:520px){ #trip-map{height:340px;} .trip-summary{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
+@media (max-width:520px) {
+    #trip-map { height:clamp(270px, 48dvh, 380px); }
+    .playback-controls button { min-height:44px; }
+    #trip-slider { flex-basis:100%; min-height:30px; margin:0; }
+}

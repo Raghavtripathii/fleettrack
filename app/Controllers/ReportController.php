@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\CsvCell;
 use App\Core\Database;
 use App\Core\Response;
 use App\Core\View;
@@ -144,7 +145,7 @@ public function index($request, array $params = []): Response
     }
 
     /**
- * @param array<string, mixed> $rows
+ * @param list<array<string, mixed>> $rows
  */
 private function csvResponse(array $rows, string $filename): Response
     {
@@ -152,13 +153,12 @@ private function csvResponse(array $rows, string $filename): Response
         if (!$fp) return Response::html('CSV export failed.', 500);
 
         if ($rows !== []) {
-            $firstRow = reset($rows);
-            if (is_array($firstRow)) {
-                fputcsv($fp, array_keys($firstRow));
+            fputcsv($fp, array_keys($rows[0]), ',', '"', '');
+            foreach ($rows as $row) {
+                fputcsv($fp, array_map([CsvCell::class, 'safe'], $row), ',', '"', '');
             }
-            foreach ($rows as $row) fputcsv($fp, $row);
         } else {
-            fputcsv($fp, ['No records']);
+            fputcsv($fp, ['No records'], ',', '"', '');
         }
 
         rewind($fp);

@@ -25,34 +25,88 @@
     const scrim = document.querySelector('[data-close-sidebar]');
     if (shell && toggle && sidebar && scrim) {
         const mobile = window.matchMedia('(max-width: 850px)');
+        const workspace = document.querySelector('.workspace');
+        const skip = document.querySelector('.skip-link');
         function syncMenu() {
             const open = mobile.matches ? shell.classList.contains('nav-open') : !shell.classList.contains('nav-collapsed');
+            const modal = mobile.matches && open;
             toggle.setAttribute('aria-expanded', String(open));
             sidebar.inert = mobile.matches && !open;
-            scrim.hidden = !(mobile.matches && open);
-            if (mobile.matches && open) sidebar.querySelector('a')?.focus();
+            if (workspace) workspace.inert = modal;
+            if (skip) skip.inert = modal;
+            scrim.hidden = !modal;
+            if (modal) {
+                sidebar.setAttribute('role', 'dialog');
+                sidebar.setAttribute('aria-modal', 'true');
+            } else {
+                sidebar.removeAttribute('role');
+                sidebar.removeAttribute('aria-modal');
+            }
         }
         function closeMobile() {
             shell.classList.remove('nav-open');
             syncMenu();
-            toggle.focus();
+            toggle.focus({preventScroll: true});
         }
         toggle.addEventListener('click', () => {
-            if (mobile.matches) shell.classList.toggle('nav-open');
-            else shell.classList.toggle('nav-collapsed');
-            syncMenu();
+            if (mobile.matches) {
+                shell.classList.toggle('nav-open');
+                syncMenu();
+                if (shell.classList.contains('nav-open')) sidebar.querySelector('[data-close-menu]')?.focus();
+            } else {
+                shell.classList.toggle('nav-collapsed');
+                syncMenu();
+            }
         });
         mobile.addEventListener('change', () => {
+            const wasOpen = shell.classList.contains('nav-open');
             shell.classList.remove('nav-open');
             syncMenu();
+            if (wasOpen || (mobile.matches && sidebar.contains(document.activeElement))) toggle.focus({preventScroll: true});
         });
         scrim.addEventListener('click', closeMobile);
         sidebar.querySelector('[data-close-menu]')?.addEventListener('click', closeMobile);
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && mobile.matches && shell.classList.contains('nav-open')) closeMobile();
+            if (!mobile.matches || !shell.classList.contains('nav-open')) return;
+            if (event.key === 'Escape') { event.preventDefault(); closeMobile(); }
+            if (event.key !== 'Tab') return;
+            const focusable = [...sidebar.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]')]
+                .filter(node => node.getClientRects().length);
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (!first) return;
+            const inside = sidebar.contains(document.activeElement);
+            if (event.shiftKey && (!inside || document.activeElement === first)) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && (!inside || document.activeElement === last)) { event.preventDefault(); first.focus(); }
         });
         syncMenu();
     }
+
+    // Only overflowed tables enter the keyboard tab order. Preserve native table semantics.
+    document.querySelectorAll('.table-wrap, .trip-table-wrap').forEach((wrap, index) => {
+        const table = wrap.querySelector('table');
+        if (!table) return;
+        const hint = document.createElement('p');
+        hint.className = 'table-scroll-hint';
+        hint.id = 'table-scroll-hint-' + index;
+        hint.textContent = 'Scroll horizontally to see more columns.';
+        hint.hidden = true;
+        wrap.after(hint);
+        wrap.setAttribute('role', 'region');
+        wrap.setAttribute('aria-label', 'Table: ' + [...table.querySelectorAll('thead th')].map(th => th.textContent.trim()).join(', '));
+        wrap.setAttribute('aria-describedby', hint.id);
+        function measure() {
+            const overflow = wrap.scrollWidth > wrap.clientWidth + 1;
+            hint.hidden = !overflow;
+            if (overflow) wrap.tabIndex = 0;
+            else wrap.removeAttribute('tabindex');
+        }
+        measure();
+        if (typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(measure);
+            observer.observe(wrap);
+            observer.observe(table);
+        } else window.addEventListener('resize', measure);
+    });
 
     // Filter only loaded rows, without changing server-side pagination or request parameters.
     document.querySelectorAll('table[id]').forEach(table => {

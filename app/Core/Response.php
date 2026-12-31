@@ -55,11 +55,28 @@ public static function json(array $data, int $status = 200): self
         return is_array($decoded) ? $decoded : [];
     }
 
+    /** @return array<string, string> */
+    public static function securityHeaders(): array
+    {
+        $headers = [
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'DENY',
+            'Referrer-Policy' => 'strict-origin-when-cross-origin',
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+        ];
+        if (Config::get('APP_ENV') === 'production') {
+            $headers['Strict-Transport-Security'] = 'max-age=31536000';
+        }
+        return $headers;
+    }
+
     public function send(): void
     {
         http_response_code($this->status);
+        header_remove('X-Powered-By');
 
-        foreach ($this->headers as $name => $value) {
+        foreach (array_merge($this->headers, self::securityHeaders()) as $name => $value) {
             header($name . ': ' . $value);
         }
 

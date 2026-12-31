@@ -1,7 +1,6 @@
 (() => {
     "use strict";
 
-    const API_URL = "/api/v1/fleet/live";
     const REFRESH_INTERVAL = 5000;
 
     const elements = {
@@ -25,7 +24,9 @@
     let markers = new Map();
     let latestVehicles = [];
     let selectedVehicleId = null;
-    let refreshInProgress = false;
+    let lastSuccess = null;
+    let fleetSignature = null;
+    let listSignature = null;
     let hasAutoFitted = false;
 
     function escapeHtml(value) {
@@ -83,7 +84,7 @@
 
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
         if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
-        if (vehicle.lat === null || vehicle.lng === null) return null;
+        if (vehicle.lat == null || vehicle.lng == null || String(vehicle.lat).trim() === "" || String(vehicle.lng).trim() === "") return null;
 
         return [lat, lng];
     }
@@ -121,7 +122,7 @@
 
             if (!coords) {
                 if (markers.has(id)) {
-                    map.removeLayer(markers.get(id));
+                    map.removeLayer(markers.get(id).marker);
                     markers.delete(id);
                 }
                 return;
@@ -130,30 +131,32 @@
             activeIds.add(id);
             const status = normalizeStatus(vehicle.status);
 
+            const popup = markerPopup(vehicle);
             if (markers.has(id)) {
-                const marker = markers.get(id);
-                marker.setLatLng(coords);
-                marker.setIcon(markerIcon(status));
-                marker.setPopupContent(markerPopup(vehicle));
+                const entry = markers.get(id);
+                if (entry.coords[0] !== coords[0] || entry.coords[1] !== coords[1]) entry.marker.setLatLng(coords);
+                if (entry.status !== status) entry.marker.setIcon(markerIcon(status));
+                if (entry.popup !== popup) entry.marker.setPopupContent(popup);
+                Object.assign(entry, {coords, status, popup});
             } else {
                 const marker = L.marker(coords, {
                     icon: markerIcon(status)
                 }).addTo(map);
 
-                marker.bindPopup(markerPopup(vehicle));
-                markers.set(id, marker);
+                marker.bindPopup(popup);
+                markers.set(id, {marker, coords, status, popup});
             }
         });
 
-        for (const [id, marker] of markers.entries()) {
+        for (const [id, entry] of markers.entries()) {
             if (!activeIds.has(id)) {
-                map.removeLayer(marker);
+                map.removeLayer(entry.marker);
                 markers.delete(id);
             }
         }
 
         if (!hasAutoFitted && markers.size > 0) {
-            const group = L.featureGroup(Array.from(markers.values()));
+            const group = L.featureGroup(Array.from(markers.values(), entry => entry.marker));
             map.fitBounds(group.getBounds().pad(0.15), { maxZoom: 13 });
             hasAutoFitted = true;
         }
@@ -204,6 +207,11 @@
         elements.count.textContent =
             `${vehicles.length} of ${latestVehicles.length} vehicles`;
 
+        const signature = JSON.stringify([selectedVehicleId, vehicles.map(v => [
+            v.id, v.reg_no, v.name, v.type, v.driver_name, v.status, v.speed_kmh, v.ignition, v.last_ping_at
+        ])]);
+        if (signature === listSignature) return;
+        listSignature = signature;
         if (vehicles.length === 0) {
             elements.list.innerHTML =
                 '<div class="vehicle-placeholder">No vehicles match your search.</div>';
@@ -220,6 +228,7 @@
                     type="button"
                     class="vehicle-card ${selected ? "selected" : ""}"
                     data-vehicle-id="${escapeHtml(vehicle.id)}"
+                    aria-pressed="${selected}"
                 >
                     <div class="vehicle-card-top">
                         <span class="vehicle-card-title">
@@ -252,7 +261,7 @@
     function focusVehicle(id) {
         selectedVehicleId = String(id);
 
-        const marker = markers.get(String(id));
+        const marker = markers.get(String(id))?.marker;
         if (marker && map) {
             map.setView(marker.getLatLng(), 15);
             marker.openPopup();
@@ -261,74 +270,60 @@
         renderVehicleList();
     }
 
-    async function loadFleet() {
-        if (refreshInProgress) return;
-
-        refreshInProgress = true;
-        elements.refresh.disabled = true;
-        elements.refresh.textContent = "Refreshing...";
-
-        try {
-            const response = await fetch(API_URL, {
-                method: "GET",
-                credentials: "same-origin",
-                headers: {
-                    "Accept": "application/json",
-                    "X-Requested-With": "XMLHttpRequest"
-                },
-                cache: "no-store"
-            });
-
-            if (!response.ok) {
-                throw new Error(`Server returned HTTP ${response.status}`);
+    const poller = window.createFleetPoller({
+        interval: REFRESH_INTERVAL,
+        onStart() {
+            elements.refresh.disabled = true;
+            if (!lastSuccess) elements.refresh.textContent = "Refreshing...";
+        },
+        onData(vehicles) {
+            const signature = JSON.stringify(vehicles.map(v => [
+                v.id, v.reg_no, v.name, v.type, v.driver_name, v.status, v.lat, v.lng, v.speed_kmh, v.ignition, v.last_ping_at
+            ]));
+            latestVehicles = vehicles;
+            if (fleetSignature !== signature) {
+                updateSummary(vehicles);
+                updateMarkers(vehicles);
+                renderVehicleList();
+                fleetSignature = signature;
             }
-
-            const data = await response.json();
-
-            if (!data.success || !Array.isArray(data.vehicles)) {
-                throw new Error("Unexpected API response format.");
-            }
-
-            latestVehicles = data.vehicles;
+            lastSuccess = new Date().toLocaleTimeString();
             elements.live.dataset.state = "live";
             elements.liveText.textContent = "Live";
-            updateSummary(latestVehicles);
-            updateMarkers(latestVehicles);
-            renderVehicleList();
-
-            const now = new Date().toLocaleTimeString();
-            elements.update.textContent = `Updated ${now}`;
+            elements.update.textContent = "Updated " + lastSuccess;
             elements.message.textContent = map
-                ? `Live data loaded. Automatic refresh every ${REFRESH_INTERVAL / 1000} seconds.`
+                ? "Live data loaded. Refreshes every 5 seconds while visible."
                 : "Fleet data loaded. Map library unavailable.";
             elements.message.classList.toggle("error", !map);
-
-        } catch (error) {
-            console.error("FleetTrack live tracking error:", error);
+        },
+        onError(wait) {
             elements.live.dataset.state = "error";
-            elements.liveText.textContent = latestVehicles.length ? "Stale data" : "Unavailable";
-
-            elements.message.textContent =
-                `Unable to load live fleet data: ${error.message}. Check login and API availability.`;
+            elements.liveText.textContent = lastSuccess ? "Stale data" : "Unavailable";
+            elements.message.textContent = (lastSuccess
+                ? "Refresh failed. Showing data from " + lastSuccess + "."
+                : "Unable to load fleet data. Check login and API availability.") + " Retrying in " + wait / 1000 + " seconds.";
             elements.message.classList.add("error");
-
-            if (latestVehicles.length === 0) {
-                elements.list.innerHTML =
-                    '<div class="vehicle-placeholder">Fleet data is currently unavailable.</div>';
+            if (!lastSuccess) {
+                listSignature = null;
+                elements.list.innerHTML = '<div class="vehicle-placeholder">Fleet data is currently unavailable.</div>';
             }
-        } finally {
-            refreshInProgress = false;
+        },
+        onPause() {
+            elements.live.dataset.state = "paused";
+            elements.liveText.textContent = "Paused";
+        },
+        onFinish() {
             elements.refresh.disabled = false;
             elements.refresh.textContent = "Refresh now";
         }
-    }
+    });
 
     document.addEventListener("DOMContentLoaded", () => {
         initMap();
 
         elements.search.addEventListener("input", renderVehicleList);
         elements.filter.addEventListener("change", renderVehicleList);
-        elements.refresh.addEventListener("click", loadFleet);
+        elements.refresh.addEventListener("click", poller.refresh);
 
         elements.list.addEventListener("click", event => {
             const card = event.target.closest("[data-vehicle-id]");
@@ -337,7 +332,6 @@
             }
         });
 
-        loadFleet();
-        window.setInterval(loadFleet, REFRESH_INTERVAL);
+        poller.refresh();
     });
 })();

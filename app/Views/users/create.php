@@ -37,8 +37,8 @@ $errors = $errors ?? [];
         <p class="alert alert-error" role="alert"><?= View::e(implode(' ', $errors['email'])) ?></p>
     <?php endif; ?>
 
-    <label for="password">Temporary Password (minimum 12 characters)</label>
-    <input id="password" name="password" type="password" required minlength="12">
+    <label for="password">Temporary Password (12 or more characters, maximum 72 bytes)</label>
+    <input id="password" name="password" type="password" required minlength="12" autocomplete="new-password">
     <?php if (!empty($errors['password'])): ?>
         <p class="alert alert-error" role="alert"><?= View::e(implode(' ', $errors['password'])) ?></p>
     <?php endif; ?>
