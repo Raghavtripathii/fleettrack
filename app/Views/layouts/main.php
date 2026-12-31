@@ -60,8 +60,8 @@ if ($ftSignedIn) {
     <meta name="color-scheme" content="light dark">
     <title><?= View::e($ftTitle) ?> · FleetTrack</title>
     <script src="/assets/js/theme.js?v=1.1"></script>
-    <link rel="stylesheet" href="/assets/css/app.css?v=1.1">
-    <script src="/assets/js/interface.js?v=1.1" defer></script>
+    <link rel="stylesheet" href="/assets/css/app.css?v=1.2">
+    <script src="/assets/js/interface.js?v=1.2" defer></script>
 </head>
 <body class="<?= $ftSignedIn ? 'app-shell' : 'auth-shell' ?>">
 <a class="skip-link" href="#main-content">Skip to content</a>
