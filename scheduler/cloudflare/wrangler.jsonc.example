@@ -1,0 +1,24 @@
+{
+  "name": "fleettrack-offline-scheduler",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "TIDB_HOST": "YOUR_TIDB_HOST",
+    "TIDB_USERNAME": "YOUR_SCHEDULER_USERNAME",
+    "TIDB_DATABASE": "fleettrack",
+    "SCHEDULER_MODE": "test",
+    "OFFLINE_THRESHOLD_MINUTES": "5"
+  },
+  "secrets": {
+    "required": ["TIDB_PASSWORD"]
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  }
+}
