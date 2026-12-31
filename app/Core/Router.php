@@ -32,6 +32,12 @@ final class Router
 
     public function dispatch(Request $request): Response
     {
+        $bodyError = $request->bodyError();
+        if ($bodyError !== null) {
+            return Response::json([
+                'error' => $bodyError === 413 ? 'Request body too large.' : 'Malformed JSON request.',
+            ], $bodyError);
+        }
         foreach ($this->routes as $route) {
             if ($route['method'] !== $request->method()) {
                 continue;
