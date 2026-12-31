@@ -86,7 +86,7 @@
     crossorigin=""
 >
 
-<link rel="stylesheet" href="/assets/css/live-tracking.css?v=1.1">
+<link rel="stylesheet" href="/assets/css/live-tracking.css?v=1.2">
 
 <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -94,4 +94,5 @@
     crossorigin=""
 ></script>
 
-<script src="/assets/js/live-tracking.js?v=1.1" defer></script>
+<script src="/assets/js/fleet-polling.js?v=1.2" defer></script>
+<script src="/assets/js/live-tracking.js?v=1.2" defer></script>
