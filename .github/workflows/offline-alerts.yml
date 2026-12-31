@@ -15,7 +15,7 @@ jobs:
   check-offline:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.OFFLINE_JOB_ENABLED == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - name: Run authenticated offline check
         shell: bash
@@ -29,20 +29,36 @@ jobs:
           fi
           echo "Checking FleetTrack production readiness..."
           ready=false
-          for attempt in {1..8}; do
-            if body="$(curl --fail --silent --show-error --connect-timeout 10 --max-time 15 https://fleettrack-31l7.onrender.com/ready 2>/dev/null)" &&
-               python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("status") == "ready" else 1)' <<< "$body" 2>/dev/null; then
+          deadline=$((SECONDS + 240))
+          attempt=0
+          ready_file="$(mktemp)"
+          trap 'rm -f "$ready_file"' EXIT
+
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            rc=0
+
+            http="$(curl --silent --show-error \
+              --connect-timeout 10 --max-time 15 \
+              --output "$ready_file" --write-out '%{http_code}' \
+              https://fleettrack-31l7.onrender.com/ready)" || rc=$?
+
+            echo "Readiness attempt $attempt: HTTP $http, curl exit $rc"
+
+            if [[ "$rc" == 0 && "$http" == 200 ]] &&
+               python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("status") == "ready" else 1)' "$ready_file" 2>/dev/null; then
               ready=true
               echo "FleetTrack production is ready."
               break
             fi
-            echo "Readiness attempt $attempt/8 unsuccessful."
-            if [[ "$attempt" != 8 ]]; then
-              sleep 10
-            fi
+
+            sleep 15
           done
+
+          rm -f "$ready_file"
+
           if [[ "$ready" != true ]]; then
-            echo "FleetTrack did not become ready within the allowed time."
+            echo "FleetTrack readiness deadline exceeded."
             exit 1
           fi
           response="$(mktemp)"
