@@ -4,7 +4,8 @@ declare(strict_types=1);
 use App\Core\ErrorHandler;
 use App\Core\Request;
 use App\Core\Router;
-use App\Core\Session;
+use App\Core\Config;
+use App\Core\Response;
 
 // STATIC_ASSET_ROUTING_PATCH
 $publicRoot = realpath(__DIR__);
@@ -26,18 +27,19 @@ try {
     $dotenv->safeLoad();
 } catch (\Throwable $e) {
     error_log('FleetTrack configuration could not be loaded.');
-    http_response_code(500);
-    header('Content-Type: application/json; charset=UTF-8');
-    echo json_encode([
+    Response::json([
         'status' => 'error',
         'message' => 'Application configuration invalid.'
-    ]);
+    ], 500)->send();
     exit;
 }
 
 // Store and compare all backend timestamps in UTC.
 date_default_timezone_set('UTC');
 
+// Detailed errors are limited to explicitly enabled local development.
+ini_set('display_errors', '0');
+ini_set('zend.exception_ignore_args', '1');
 ErrorHandler::register();
 
 // Start browser sessions lazily; GPS ingestion and health checks are stateless.
