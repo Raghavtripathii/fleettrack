@@ -16,6 +16,9 @@ use App\Services\AuditService;
 
 final class AuthController
 {
+    // Public, fixed bcrypt hash used only to make an unknown account perform
+    // the same password verification operation. It is not an account secret.
+    private const DUMMY_HASH = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
     /**
  * @param array<string, mixed> $params
  */
@@ -40,15 +43,17 @@ public function login(Request $request, array $params): Response
             return Response::html('403 - Invalid CSRF token', 403);
         }
 
-        $email = strtolower(trim((string) $request->input('email', '')));
-        $password = (string) $request->input('password', '');
+        $emailInput = $request->input('email');
+        $passwordInput = $request->input('password');
+        $email = is_string($emailInput) ? strtolower(trim($emailInput)) : '';
+        $password = is_string($passwordInput) ? $passwordInput : '';
         $ip = $request->ip();
 
         $validator = new Validator();
-        $validator->required('email', $email)->email('email', $email);
+        $validator->required('email', $email)->email('email', $email)->max('email', $email, 190);
         $validator->required('password', $password);
 
-        if ($validator->fails()) {
+        if ($validator->fails() || strlen($email) > 190 || strlen($password) > 1024 || str_contains($password, "\0")) {
             return Response::html(View::render('auth/login', [
                 'error' => 'Invalid email or password.',
                 'email' => $email,
@@ -64,7 +69,8 @@ public function login(Request $request, array $params): Response
 
         $user = User::findByEmail($email);
 
-        if (!$user || !password_verify($password, $user['password_hash'])) {
+        $verified = password_verify($password, (string) ($user['password_hash'] ?? self::DUMMY_HASH));
+        if (!$user || !$verified) {
             RateLimiter::recordFailure($email, $ip);
 
             return Response::html(View::render('auth/login', [
@@ -73,7 +79,7 @@ public function login(Request $request, array $params): Response
             ]), 401);
         }
 
-        RateLimiter::clear($email, $ip);
+        RateLimiter::clear($email);
         Auth::login($user);
         AuditService::recordSession($request, 'login');
 
