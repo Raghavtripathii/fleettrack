@@ -21,9 +21,9 @@ use App\Core\View;
 <?php foreach ($alerts as $alert): ?>
 <tr data-alert-row="<?= (int)$alert['id'] ?>">
 <td><?= View::e($alert['occurred_at']) ?></td>
-<td><?= View::e($alert['reg_no'] . ' — ' . $alert['vehicle_name']) ?></td>
+<td class="wrap-cell"><?= View::e($alert['reg_no'] . ' — ' . $alert['vehicle_name']) ?></td>
 <td><span class="status-pill <?= in_array($alert['type'], ['overspeed','offline'], true) ? 'tone-offline' : ($alert['type'] === 'idle' ? 'tone-idle' : 'tone-neutral') ?>"><?= View::e(str_replace('_',' ',$alert['type'])) ?></span></td>
-<td><?= View::e($alert['message']) ?></td>
+<td class="wrap-cell"><?= View::e($alert['message']) ?></td>
 <td><?php if ($alert['acknowledged_at']): ?>Acknowledged<?= $alert['acknowledged_name'] ? ' by '.View::e($alert['acknowledged_name']) : '' ?><?php else: ?><button type="button" class="ack-btn" data-id="<?= (int)$alert['id'] ?>">Acknowledge</button><?php endif; ?></td>
 </tr>
 <?php endforeach; ?>
