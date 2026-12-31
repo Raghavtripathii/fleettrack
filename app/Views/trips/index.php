@@ -3,7 +3,7 @@
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 ?>
 
-<link rel="stylesheet" href="/assets/css/trips.css?v=1.1">
+<link rel="stylesheet" href="/assets/css/trips.css?v=1.2">
 
 <div class="trips-page">
     <div class="page-heading"><div><h1>Trip history</h1><p>View vehicle journeys and route playback. Timestamps are UTC.</p></div></div>
