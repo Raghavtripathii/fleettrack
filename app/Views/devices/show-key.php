@@ -1,16 +1,10 @@
 
 <?php use App\Core\View; ?>
-<?php use App\Core\Csrf; ?>
+<?php use App\Core\Csrf; use App\Core\Auth; ?>
 
-<h1>Device Details</h1>
+<div class="page-heading"><div><h1>Device Details</h1><p>Device information and API key management.</p></div><div class="heading-actions"><a class="button button-secondary" href="/devices">← Back to Devices</a></div></div>
 
-<p><a href="/devices">Back to Devices</a></p>
-
-<p><strong>IMEI:</strong> <?= View::e($device['imei']) ?></p>
-<p><strong>Vehicle:</strong> <?= View::e($device['vehicle_reg'] ?? 'Unassigned') ?></p>
-<p><strong>Key Prefix:</strong> <?= View::e($device['key_prefix']) ?></p>
-<p><strong>Status:</strong> <?= $device['is_active'] ? 'Active' : 'Inactive' ?></p>
-<p><strong>Last Seen:</strong> <?= View::e($device['last_seen_at'] ?? 'Never') ?></p>
+<section class="detail-card"><dl class="detail-grid"><div><dt>IMEI</dt><dd><?= View::e($device['imei']) ?></dd></div><div><dt>Vehicle</dt><dd><?= View::e($device['vehicle_reg'] ?? 'Unassigned') ?></dd></div><div><dt>Key Prefix</dt><dd><?= View::e($device['key_prefix']) ?></dd></div><div><dt>Status</dt><dd><?= $device['is_active'] ? 'Active' : 'Inactive' ?></dd></div><div><dt>Last Seen</dt><dd><?= View::e($device['last_seen_at'] ?? 'Never') ?></dd></div></dl></section>
 
 <?php if ($apiKey !== null): ?>
 
@@ -30,10 +24,10 @@
 
         <button
             type="button"
-            onclick="navigator.clipboard.writeText(document.getElementById('apiKey').value)"
+            data-copy-key
         >
             Copy API Key
-        </button>
+        </button><p id="key-feedback" role="status"></p>
     </div>
 
 <?php else: ?>
@@ -43,7 +37,8 @@
         If lost, generate a replacement using API key rotation.
     </p>
 
-    <form
+    <?php if (in_array(Auth::role(), ['admin','manager'], true) && $device['is_active']): ?>
+    <form class="form-card"
         method="post"
         action="/devices/<?= (int) $device['id'] ?>/rotate-key"
         onsubmit="return confirm('Rotate this device API key? The old key will stop working immediately.');"
@@ -58,5 +53,6 @@
             Rotate API Key
         </button>
     </form>
+    <?php endif; ?>
 
 <?php endif; ?>

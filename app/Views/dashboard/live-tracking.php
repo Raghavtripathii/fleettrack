@@ -4,9 +4,9 @@
             <h1>Live Fleet Tracking</h1>
             <p>Monitor vehicle locations and fleet activity in real time.</p>
         </div>
-        <div class="tracking-live">
+        <div class="tracking-live" id="trackingLive" data-state="loading" role="status">
             <span class="live-dot"></span>
-            LIVE
+            <span id="trackingLiveText">Connecting</span>
         </div>
     </div>
 
@@ -61,7 +61,8 @@
                 <span id="mapUpdateLabel">Waiting for GPS data...</span>
             </div>
             <div id="fleetMap" aria-label="Live vehicle location map"></div>
-            <div id="trackingMessage" class="tracking-message">
+            <div class="map-legend"><span><i class="status-dot dot-moving"></i>Moving</span><span><i class="status-dot dot-idle"></i>Idle</span><span><i class="status-dot dot-stopped"></i>Stopped</span><span><i class="status-dot dot-offline"></i>Offline</span></div>
+            <div id="trackingMessage" class="tracking-message" role="status">
                 Loading fleet data...
             </div>
         </div>
@@ -85,7 +86,7 @@
     crossorigin=""
 >
 
-<link rel="stylesheet" href="/assets/css/live-tracking.css">
+<link rel="stylesheet" href="/assets/css/live-tracking.css?v=1.1">
 
 <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -93,4 +94,4 @@
     crossorigin=""
 ></script>
 
-<script src="/assets/js/live-tracking.js" defer></script>
+<script src="/assets/js/live-tracking.js?v=1.1" defer></script>

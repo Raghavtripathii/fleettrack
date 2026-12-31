@@ -3,11 +3,10 @@
 $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
 ?>
 
-<link rel="stylesheet" href="/assets/css/trips.css">
+<link rel="stylesheet" href="/assets/css/trips.css?v=1.1">
 
 <div class="trips-page">
-    <h1>Trip History</h1>
-    <p>View vehicle journeys and route playback.</p>
+    <div class="page-heading"><div><h1>Trip history</h1><p>View vehicle journeys and route playback. Timestamps are UTC.</p></div></div>
 
     <form method="GET" action="/trips" class="trip-filters">
         <label>

@@ -16,7 +16,9 @@
         list: document.getElementById("vehicleList"),
         count: document.getElementById("vehicleCountLabel"),
         update: document.getElementById("mapUpdateLabel"),
-        message: document.getElementById("trackingMessage")
+        message: document.getElementById("trackingMessage"),
+        live: document.getElementById("trackingLive"),
+        liveText: document.getElementById("trackingLiveText")
     };
 
     let map = null;
@@ -44,6 +46,7 @@
     }
 
     function formatSpeed(speed) {
+        if (speed == null) return "--";
         const value = Number(speed);
         return Number.isFinite(value) ? `${value.toFixed(1)} km/h` : "--";
     }
@@ -66,6 +69,7 @@
         }
 
         map = L.map("fleetMap").setView([28.6139, 77.2090], 10);
+        if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => map.invalidateSize()).observe(document.getElementById("fleetMap"));
 
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
@@ -206,6 +210,7 @@
             return;
         }
 
+        const focusedId = document.activeElement?.dataset.vehicleId;
         elements.list.innerHTML = vehicles.map(vehicle => {
             const status = normalizeStatus(vehicle.status);
             const selected = String(vehicle.id) === String(selectedVehicleId);
@@ -241,6 +246,7 @@
                 </button>
             `;
         }).join("");
+        if (focusedId) [...elements.list.querySelectorAll("[data-vehicle-id]")].find(card => card.dataset.vehicleId === focusedId)?.focus({preventScroll:true});
     }
 
     function focusVehicle(id) {
@@ -284,18 +290,23 @@
             }
 
             latestVehicles = data.vehicles;
+            elements.live.dataset.state = "live";
+            elements.liveText.textContent = "Live";
             updateSummary(latestVehicles);
             updateMarkers(latestVehicles);
             renderVehicleList();
 
             const now = new Date().toLocaleTimeString();
             elements.update.textContent = `Updated ${now}`;
-            elements.message.textContent =
-                `Live data loaded. Automatic refresh every ${REFRESH_INTERVAL / 1000} seconds.`;
-            elements.message.classList.remove("error");
+            elements.message.textContent = map
+                ? `Live data loaded. Automatic refresh every ${REFRESH_INTERVAL / 1000} seconds.`
+                : "Fleet data loaded. Map library unavailable.";
+            elements.message.classList.toggle("error", !map);
 
         } catch (error) {
             console.error("FleetTrack live tracking error:", error);
+            elements.live.dataset.state = "error";
+            elements.liveText.textContent = latestVehicles.length ? "Stale data" : "Unavailable";
 
             elements.message.textContent =
                 `Unable to load live fleet data: ${error.message}. Check login and API availability.`;

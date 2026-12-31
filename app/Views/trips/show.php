@@ -7,14 +7,12 @@ $routeJson = json_encode(
 );
 ?>
 
-<link rel="stylesheet" href="/assets/css/trips.css">
+<link rel="stylesheet" href="/assets/css/trips.css?v=1.1">
 <link rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <div class="trips-page">
-    <a href="/trips">← Back to trips</a>
-
-    <h1>Trip #<?= $e($trip['id']) ?></h1>
+    <div class="page-heading"><div><h1>Trip #<?= $e($trip['id']) ?></h1><p>Review journey details and GPS route playback. Timestamps are UTC.</p></div><a class="button button-secondary" href="/trips">← Back to trips</a></div>
 
     <div class="trip-summary">
         <div><strong>Vehicle</strong><span>#<?= $e($trip['vehicle_id']) ?></span></div>
@@ -32,7 +30,7 @@ $routeJson = json_encode(
         <button type="button" id="play-trip">Play</button>
         <button type="button" id="pause-trip">Pause</button>
 
-        <input type="range" id="trip-slider"
+        <input type="range" id="trip-slider" aria-label="Route playback position"
                min="0" max="<?= max(0, count($points) - 1) ?>"
                value="0">
 
@@ -47,4 +45,4 @@ window.fleetTrackTrip = <?= $routeJson ?: '[]' ?>;
 </script>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="/assets/js/trip-playback.js"></script>
+<script src="/assets/js/trip-playback.js?v=1.1"></script>
