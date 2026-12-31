@@ -6,10 +6,14 @@
     const mapElement = document.getElementById('trip-map');
 
     if (!mapElement || !window.L) {
+        const info = document.getElementById('trip-point-info');
+        if (info) info.textContent = 'Map unavailable. Journey details are still available above.';
+        ['play-trip','pause-trip','trip-slider'].forEach(id => { const control = document.getElementById(id); if (control) control.disabled = true; });
         return;
     }
 
     const map = L.map(mapElement);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => map.invalidateSize()).observe(mapElement);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
@@ -18,6 +22,9 @@
 
     if (!points.length) {
         map.setView([20.5937, 78.9629], 5);
+        document.getElementById('trip-point-info').textContent = 'No route points available.';
+        ['play-trip','pause-trip','trip-slider'].forEach(id => { document.getElementById(id).disabled = true; });
+        document.getElementById('trip-position').textContent = 'No points';
         return;
     }
 
