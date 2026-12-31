@@ -1,116 +1,78 @@
-
 # FleetTrack
 
-FleetTrack is a PHP and MySQL fleet tracking backend and dashboard.
+FleetTrack is a cloud-hosted fleet management and GPS tracking application built with PHP, MySQL-compatible storage and vanilla JavaScript. It turns simulated GPS telemetry into vehicle positions, trips, alerts and operational reports.
 
-It is tested using simulated GPS devices and is designed to demonstrate
-vehicle tracking, GPS ingestion, device authentication, and fleet management.
+**Live application:** [FleetTrack on Render](https://fleettrack-31l7.onrender.com/) (sign-in required; demonstration service may take time to wake).
 
-## Tech Stack
+The project is a functional, single-fleet MVP developed and tested with simulated devices, not a certified commercial tracking system or a validated hardware integration.
 
-- PHP 8.3
-- MySQL 8
-- PDO
-- Composer
-- PSR-4 Autoloading
-- MVC Architecture
-- Bootstrap 5
-- Leaflet
-- JavaScript
+## Features
 
-## Requirements
+- Responsive overview, light/dark themes, fleet status and live vehicle map.
+- Vehicle, driver and GPS device management; hashed device API keys and key rotation.
+- Authenticated single/batch GPS ingestion, duplicate handling and historical points.
+- Trip history and route playback; circular geofences; overspeed, idle, geofence and offline alerts.
+- Alert acknowledgement, reporting, CSV exports and administrator audit logs.
+- Admin, manager and viewer roles; session expiry, CSRF protection and login throttling.
+- Optional Redis live-fleet caching, database fallback and an independent Cloudflare offline scheduler.
 
-- PHP 8.3+
-- Composer
-- MySQL 8 or MariaDB
-- Apache or PHP development server
+## Architecture and stack
 
-## Setup
+PHP 8.3 / Apache · PDO · MySQL 8.4 or TiDB Cloud · Redis · Leaflet · Chart.js · HTML/CSS/JavaScript · Composer · Docker · GitHub Actions · Render · Cloudflare Workers.
 
-Clone the repository:
+See [architecture and data flow](docs/ARCHITECTURE.md) for component responsibilities and limitations.
 
-```bash
-git clone https://github.com/Raghavtripathii/fleettrack.git
-cd fleettrack
-```
+## Local development (fresh test environment)
 
-Install dependencies:
+Prerequisites: Git, Docker Desktop with Linux containers, Docker Compose, PHP 8.3+, Composer and Node.js 20+ for the verification tools.
 
-```bash
-composer install
-```
-
-Copy `.env.example` to `.env`. Set a unique seed admin password (at least 12 characters) if creating demo data. For TiDB or any production database, configure verified TLS. See [Render deployment runbook](docs/RENDER_DEPLOYMENT.md).
-
-Create the database:
-
-```sql
-CREATE DATABASE fleettrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Run migrations:
-
-```bash
-php database/migrate.php
-```
-
-Seed demo data:
-
-```bash
-php database/seeds/seed.php
-```
-
-Run the application:
-
-```bash
-php -S 127.0.0.1:8080 -t public
-```
-
-Open:
-
-http://127.0.0.1:8080
-
-## Current Status
-
-Phase 10 - Fleet tracking, trips, alerts, reports and Redis cache
-
-- Composer and PSR-4
-- MVC routing
-- Request and Response
-- PDO database connection
-- Migration runner
-- Database schema
-- Demo data seeder
-
-## Project Scope
-
-This project uses simulated GPS data.
-
-It does not claim to use real GPS tracking hardware.
-
-## License
-
-MIT
-
-## Phase 10 — Redis live fleet cache
-
-The `/api/v1/fleet/live` response is cached in Redis for 2 seconds. A newly
-stored GPS ping invalidates the cache. Redis is an optimization only: connection
-or command failures are treated as cache misses, so MySQL remains the source of
-truth and ping ingestion is not rejected when Redis is unavailable.
-
-Docker Compose starts a Redis 7 Alpine service automatically. Redis is internal
-to the Compose network and is not published to the host. The cache currently
-uses one fleet-wide key; if tenant isolation is added later, cache keys must
-include the tenant identity before enabling tenant-specific data.
-
-To apply after pulling the updated source, rebuild the app and start Redis:
+Use a **fresh local clone and disposable demo data**. Do not replace a working production-connected `.env`, connect the test services to TiDB, or run the seeder against a live fleet.
 
 ```powershell
-docker compose up -d --build
-docker compose ps
+git clone https://github.com/Raghavtripathii/fleettrack.git fleettrack-demo
+cd fleettrack-demo
+Copy-Item .env.example .env
 ```
 
-Check the live endpoint after logging in; JSON includes `cache: "hit"` or
-`cache: "miss"` for operational visibility. Do not use the cache marker as a
-security or authorization signal.
+In the new local `.env`, choose unique database passwords and a unique `SEED_ADMIN_PASSWORD` (at least 12 characters, at most 72 bcrypt bytes). Keep `APP_ENV=local`, `APP_DEBUG=false`, `MAIL_ENABLED=false`, and local database names. The normal development Compose file publishes app, MySQL and Mailpit ports: use it only on a trusted local machine/network; ensure those host ports are available and not publicly exposed. The isolated test runner below publishes only a random loopback app port.
+
+```powershell
+composer install
+docker compose -p fleettrack-demo up -d --build
+docker compose -p fleettrack-demo exec -T app php database/migrate.php
+docker compose -p fleettrack-demo exec -T app php database/seeds/seed.php
+```
+
+Open [http://localhost:8080/login](http://localhost:8080/login) (adjust for the local APP_PORT). Sign in as `admin@fleettrack.local` using the password you set. The seed is for demo data only; register/assign a GPS device in the UI before sending authenticated simulator data. Stop demo containers with `docker compose -p fleettrack-demo stop`; this preserves the local volume.
+
+See [demo walkthrough](docs/DEMO_GUIDE.md) for safe GPS and role demonstrations.
+
+## Quality checks
+
+Run on your development machine from the repository root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File bin/Verify-Release.ps1
+```
+
+The release verifier checks the locked dependencies, PHP lint, PHPUnit, PHPStan, frontend JavaScript, and the isolated Docker security/functional test suite. It does not run production migrations or use your production credentials. GitHub Actions runs the fast PHP and frontend checks plus dependency audit on pushes and pull requests; the Docker integration test is a separate local release gate.
+
+The Phase 3 verification reported 62 PHPUnit tests / 92 assertions, 99 HTTP assertions, database assertions, Redis outage fallback, and a clean Composer audit after upgrading PHPMailer to 7.5.3. Rerun the checks for each release; this is not a formal security certification.
+
+## Deployment and operations
+
+- [Render + TiDB Cloud runbook](docs/RENDER_DEPLOYMENT.md)
+- [Release checklist and rollback](docs/RELEASE_CHECKLIST.md)
+- [Cloudflare offline scheduler](scheduler/cloudflare/README.md)
+- [Security controls and limitations](docs/SECURITY.md)
+- [Performance and retention guidance](docs/PERFORMANCE.md)
+- [HTTP API specification](docs/openapi.yaml)
+- [Changelog](CHANGELOG.md)
+
+Avoid real credentials, raw device keys, fleet locations or personal data in commits, screenshots and issue reports.
+
+## Scope
+
+The application uses one shared fleet. Hardware protocols, multi-tenant isolation, MFA, guaranteed uptime, production load capacity and backup restoration have not been independently validated. SMTP notification delivery is optional and requires separate testing. Map tiles and chart resources depend on external services. The hosted demo is not a production SLA.
+
+Project metadata declares the MIT license.
