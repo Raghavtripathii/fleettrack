@@ -134,7 +134,7 @@ public function batch(Request $request, array $params): Response
 
         $pings = $request->input('pings');
 
-        if (!is_array($pings) || count($pings) < 1 || count($pings) > 100) {
+        if (!is_array($pings) || !array_is_list($pings) || count($pings) < 1 || count($pings) > 100) {
             return Response::json([
                 'error' => 'Batch must contain between 1 and 100 pings.',
             ], 422);
