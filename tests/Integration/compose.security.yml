@@ -1,0 +1,55 @@
+# Disposable integration services. Never point this at an existing database.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: fleettrack_security_test
+      MYSQL_USER: fleettrack_test
+      MYSQL_PASSWORD: "${FT_E2E_DB_PASSWORD:?Test password required}"
+      MYSQL_ROOT_PASSWORD: "${FT_E2E_ROOT_PASSWORD:?Test root password required}"
+    volumes:
+      - security_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1::80"
+    environment:
+      APP_NAME: FleetTrack
+      APP_ENV: test
+      APP_DEBUG: "false"
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: fleettrack_security_test
+      DB_USERNAME: fleettrack_test
+      DB_PASSWORD: "${FT_E2E_DB_PASSWORD:?Test password required}"
+      DB_TLS_REQUIRED: "false"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      MAIL_ENABLED: "false"
+      SESSION_NAME: FLEETTRACK_SECURITY_TEST
+      OFFLINE_THRESHOLD_MINUTES: "5"
+      TRIP_IDLE_TIMEOUT_MINUTES: "5"
+      IDLE_ALERT_MINUTES: "10"
+      OFFLINE_JOB_TOKEN: "${FT_E2E_JOB_TOKEN:?Test job secret required}"
+      FT_E2E_USER_PASSWORD: "${FT_E2E_USER_PASSWORD:?Test user password required}"
+      FT_E2E_DEVICE_KEY: "${FT_E2E_DEVICE_KEY:?Test device secret required}"
+      FT_E2E_RUN_ID: "${FT_E2E_RUN_ID:?Test run identifier required}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  security_mysql:
