@@ -33,10 +33,27 @@ public function validate(array $data): array
             }
         }
 
-        $timestamp = strtotime((string) $data['ts']);
-
-        if ($timestamp === false) {
+        if (!is_string($data['imei']) || $data['imei'] === '' || strlen($data['imei']) > 30) {
+            throw new RuntimeException('Invalid IMEI.');
+        }
+        // Accept ISO-8601 timestamps with an offset, and legacy plain
+        // YYYY-MM-DD HH:MM:SS as UTC. Reject relative or invalid dates.
+        if (!is_string($data['ts']) || strlen($data['ts']) > 64 ||
+            preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})?$/D', $data['ts']) !== 1) {
             throw new RuntimeException('Invalid timestamp.');
+        }
+        try {
+            $date = new \DateTimeImmutable($data['ts'], new \DateTimeZone('UTC'));
+        } catch (\Exception) {
+            throw new RuntimeException('Invalid timestamp.');
+        }
+        $dateErrors = \DateTimeImmutable::getLastErrors();
+        if ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0)) {
+            throw new RuntimeException('Invalid timestamp.');
+        }
+        $timestamp = $date->getTimestamp();
+        if ((int) gmdate('Y', $timestamp) < 1000) {
+            throw new RuntimeException('Timestamp is outside the supported date range.');
         }
 
         if ($timestamp > time() + 300) {
@@ -45,27 +62,36 @@ public function validate(array $data): array
             );
         }
 
+        foreach (['lat', 'lng', 'speed', 'heading'] as $key) {
+            if (!is_int($data[$key]) && !is_float($data[$key]) && !is_string($data[$key])) {
+                throw new RuntimeException("Invalid numeric field: {$key}");
+            }
+        }
+
         $lat = filter_var($data['lat'], FILTER_VALIDATE_FLOAT);
         $lng = filter_var($data['lng'], FILTER_VALIDATE_FLOAT);
         $speed = filter_var($data['speed'], FILTER_VALIDATE_FLOAT);
         $heading = filter_var($data['heading'], FILTER_VALIDATE_FLOAT);
 
-        if ($lat === false || $lat < -90 || $lat > 90) {
+        if ($lat === false || !is_finite((float) $lat) || $lat < -90 || $lat > 90) {
             throw new RuntimeException('Invalid latitude.');
         }
 
-        if ($lng === false || $lng < -180 || $lng > 180) {
+        if ($lng === false || !is_finite((float) $lng) || $lng < -180 || $lng > 180) {
             throw new RuntimeException('Invalid longitude.');
         }
 
-        if ($speed === false || $speed < 0 || $speed > 300) {
+        if ($speed === false || !is_finite((float) $speed) || $speed < 0 || $speed > 300) {
             throw new RuntimeException('Invalid speed.');
         }
 
-        if ($heading === false || $heading < 0 || $heading > 360) {
+        if ($heading === false || !is_finite((float) $heading) || $heading < 0 || $heading > 360) {
             throw new RuntimeException('Invalid heading.');
         }
 
+        if (!is_bool($data['ignition']) && !in_array($data['ignition'], [0, 1, '0', '1', 'true', 'false'], true)) {
+            throw new RuntimeException('Invalid ignition value.');
+        }
         $ignition = filter_var(
             $data['ignition'],
             FILTER_VALIDATE_BOOLEAN,
