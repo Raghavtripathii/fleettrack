@@ -7,7 +7,7 @@ $routeJson = json_encode(
 );
 ?>
 
-<link rel="stylesheet" href="/assets/css/trips.css?v=1.1">
+<link rel="stylesheet" href="/assets/css/trips.css?v=1.2">
 <link rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
