@@ -11,27 +11,25 @@ final class ErrorHandler
     {
         set_exception_handler(
             static function (Throwable $exception): void {
-                error_log(
-                    $exception::class . ': ' .
-                    $exception->getMessage() . PHP_EOL .
-                    $exception->getTraceAsString()
-                );
+                // Exception messages and traces may contain SQL parameters,
+                // connection details or secrets. Do not put them in production logs.
+                $reference = bin2hex(random_bytes(8));
+                error_log('FleetTrack error ' . $reference . ' (' . $exception::class . ')');
 
-                if (Config::bool('APP_DEBUG', false)) {
-                    http_response_code(500);
-
-                    echo '<h1>Application Error</h1>';
-                    echo '<pre>';
-                    echo View::e($exception->getMessage());
-                    echo '</pre>';
-
+                $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+                if (is_string($path) && str_starts_with($path, '/api/')) {
+                    Response::json(['error' => 'Internal server error.', 'reference' => $reference], 500)->send();
                     return;
                 }
 
-                http_response_code(500);
+                if (Config::get('APP_ENV') === 'local' && Config::bool('APP_DEBUG', false)) {
+                    Response::html('<h1>Application Error</h1><pre>' .
+                        View::e($exception->getMessage()) . '</pre>', 500)->send();
+                    return;
+                }
 
-                echo '<h1>Internal Server Error</h1>';
-                echo '<p>Something went wrong. Please try again.</p>';
+                Response::html('<h1>Internal Server Error</h1><p>Something went wrong. ' .
+                    'Reference: ' . $reference . '</p>', 500)->send();
             }
         );
     }
