@@ -13,6 +13,7 @@ final class Session
 
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        ini_set('session.gc_maxlifetime', (string) SessionPolicy::IDLE_SECONDS);
 
         session_name((string) Config::get('SESSION_NAME', 'FLEETTRACK_SESSION'));
         session_set_cookie_params([
@@ -24,13 +25,24 @@ final class Session
             'samesite' => 'Lax',
         ]);
 
-        session_start();
+        if (!session_start()) {
+            throw new \RuntimeException('Session could not be started.');
+        }
     }
 
     public static function regenerate(): void
     {
         self::start();
-        session_regenerate_id(true);
+        if (!session_regenerate_id(true)) {
+            throw new \RuntimeException('Session could not be regenerated.');
+        }
+    }
+
+    public static function reset(): void
+    {
+        self::start();
+        $_SESSION = [];
+        self::regenerate();
     }
 
     public static function put(string $key, mixed $value): void
