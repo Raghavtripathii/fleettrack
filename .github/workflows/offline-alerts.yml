@@ -15,7 +15,7 @@ jobs:
   check-offline:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.OFFLINE_JOB_ENABLED == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Run authenticated offline check
         shell: bash
@@ -25,6 +25,24 @@ jobs:
           set -euo pipefail
           if [[ ! "$OFFLINE_JOB_TOKEN" =~ ^[a-f0-9]{64}$ ]]; then
             echo "Missing or invalid OFFLINE_JOB_TOKEN."
+            exit 1
+          fi
+          echo "Checking FleetTrack production readiness..."
+          ready=false
+          for attempt in {1..8}; do
+            if body="$(curl --fail --silent --show-error --connect-timeout 10 --max-time 15 https://fleettrack-31l7.onrender.com/ready 2>/dev/null)" &&
+               python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("status") == "ready" else 1)' <<< "$body" 2>/dev/null; then
+              ready=true
+              echo "FleetTrack production is ready."
+              break
+            fi
+            echo "Readiness attempt $attempt/8 unsuccessful."
+            if [[ "$attempt" != 8 ]]; then
+              sleep 10
+            fi
+          done
+          if [[ "$ready" != true ]]; then
+            echo "FleetTrack did not become ready within the allowed time."
             exit 1
           fi
           response="$(mktemp)"
