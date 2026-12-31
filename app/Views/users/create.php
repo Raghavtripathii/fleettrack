@@ -8,7 +8,7 @@ $old = $old ?? [];
 $errors = $errors ?? [];
 ?>
 
-<h1>Create User</h1>
+<div class="page-heading"><div><h1>Create user</h1><p>Add a workspace user with the appropriate role.</p></div></div>
 
 <?php if (!empty($success)): ?>
     <div class="alert alert-success"><?= View::e($success) ?></div>
@@ -20,27 +20,27 @@ $errors = $errors ?? [];
     </div>
 <?php endif; ?>
 
-<form method="POST" action="/users/create">
+<form class="form-card" method="POST" action="/users/create">
     <?= Csrf::field() ?>
 
     <label for="name">Full Name</label>
     <input id="name" name="name" required maxlength="100"
            value="<?= View::e($old['name'] ?? '') ?>">
     <?php if (!empty($errors['name'])): ?>
-        <p class="error"><?= View::e(implode(' ', $errors['name'])) ?></p>
+        <p class="alert alert-error" role="alert"><?= View::e(implode(' ', $errors['name'])) ?></p>
     <?php endif; ?>
 
     <label for="email">Email</label>
     <input id="email" name="email" type="email" required maxlength="190"
            value="<?= View::e($old['email'] ?? '') ?>">
     <?php if (!empty($errors['email'])): ?>
-        <p class="error"><?= View::e(implode(' ', $errors['email'])) ?></p>
+        <p class="alert alert-error" role="alert"><?= View::e(implode(' ', $errors['email'])) ?></p>
     <?php endif; ?>
 
     <label for="password">Temporary Password (minimum 12 characters)</label>
     <input id="password" name="password" type="password" required minlength="12">
     <?php if (!empty($errors['password'])): ?>
-        <p class="error"><?= View::e(implode(' ', $errors['password'])) ?></p>
+        <p class="alert alert-error" role="alert"><?= View::e(implode(' ', $errors['password'])) ?></p>
     <?php endif; ?>
 
     <label for="role">Role</label>
