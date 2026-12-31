@@ -1,4 +1,4 @@
-﻿openapi: 3.1.0
+openapi: 3.1.0
 info:
   title: FleetTrack GPS Tracking API
   version: 1.0.0
@@ -55,18 +55,24 @@ paths:
               $ref: '#/components/schemas/GpsPing'
       responses:
         '200':
-          description: Ping processed
+          description: Duplicate ping already received
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: true
+        '201':
+          description: New ping stored
         '400':
-          description: Invalid GPS payload
+          description: Malformed JSON or non-object JSON
+        '413':
+          description: Request body exceeds 1 MiB
+        '422':
+          description: Invalid GPS data
         '401':
           description: Missing or invalid device API key
         '403':
-          description: Device inactive or unassigned
+          description: Device inactive, unassigned, assigned to inactive vehicle, or IMEI mismatch
         '429':
           description: Device API rate limit exceeded
 
@@ -102,11 +108,15 @@ paths:
                 type: object
                 additionalProperties: true
         '400':
-          description: Invalid batch or payload
+          description: Malformed JSON or non-object JSON
+        '413':
+          description: Request body exceeds 1 MiB
+        '422':
+          description: Invalid batch size or structure
         '401':
           description: Missing or invalid device API key
         '403':
-          description: Device inactive or unassigned
+          description: Device inactive, unassigned, assigned to inactive vehicle, or IMEI mismatch
         '429':
           description: Device API rate limit exceeded
 
@@ -114,7 +124,9 @@ paths:
     get:
       tags: [Fleet]
       summary: Retrieve live fleet tracking information
-      description: Authentication requirements depend on application route/controller configuration.
+      description: Requires an authenticated browser session.
+      security:
+        - BrowserSession: []
       responses:
         '200':
           description: Live fleet data
@@ -123,6 +135,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+        '401':
+          description: Browser session missing or expired
 
 components:
   securitySchemes:
@@ -130,6 +144,11 @@ components:
       type: apiKey
       in: header
       name: X-Device-Key
+    BrowserSession:
+      type: apiKey
+      in: cookie
+      name: FLEETTRACK_SESSION
+      description: Default name; deployment configuration may override it.
 
   schemas:
     GpsPing:
