@@ -45,6 +45,7 @@ public function index(Request $request, array $params): Response
 public function acknowledge(Request $request, array $params): Response
     {
         if ($guard = AuthMiddleware::handle()) return Response::json(['error' => 'Unauthenticated'], 401);
+        if (!in_array(Auth::role(), ['admin', 'manager'], true)) return Response::json(['error' => 'Forbidden'], 403);
         if (!Csrf::verify($request->input('_csrf_token'))) return Response::json(['error' => 'CSRF validation failed'], 403);
         $id = filter_var($params['id'] ?? null, FILTER_VALIDATE_INT);
         if (!$id || $id < 1) return Response::json(['error' => 'Invalid alert ID'], 422);
