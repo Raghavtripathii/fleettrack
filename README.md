@@ -2,9 +2,17 @@
 
 FleetTrack is a cloud-hosted fleet management and GPS tracking application built with PHP, MySQL-compatible storage and vanilla JavaScript. It turns simulated GPS telemetry into vehicle positions, trips, alerts and operational reports.
 
-**Live application:** [FleetTrack on Render](https://fleettrack-31l7.onrender.com/) (sign-in required; demonstration service may take time to wake).
+**Live application:** [FleetTrack on Render](https://fleettrack-31l7.onrender.com/) (sign-in required; the free demonstration service may take time to wake).
+
+**Release:** [v1.1.0](https://github.com/Raghavtripathii/fleettrack/releases/tag/v1.1.0) · [Changelog](CHANGELOG.md) · [Demo guide](docs/DEMO_GUIDE.md)
 
 The project is a functional, single-fleet MVP developed and tested with simulated devices, not a certified commercial tracking system or a validated hardware integration.
+
+## Application preview
+
+[![FleetTrack dark-theme sign-in screen](docs/screenshots/login-dark.webp)](https://fleettrack-31l7.onrender.com/login)
+
+*Actual FleetTrack sign-in interface. Click to open the hosted app; no login credentials are included.*
 
 ## Features
 
@@ -20,7 +28,23 @@ The project is a functional, single-fleet MVP developed and tested with simulate
 
 PHP 8.3 / Apache · PDO · MySQL 8.4 or TiDB Cloud · Redis · Leaflet · Chart.js · HTML/CSS/JavaScript · Composer · Docker · GitHub Actions · Render · Cloudflare Workers.
 
-See [architecture and data flow](docs/ARCHITECTURE.md) for component responsibilities and limitations.
+[![FleetTrack cloud system architecture](docs/diagrams/cloud-architecture.png)](docs/diagrams/cloud-architecture.png)
+
+Render runs the Dockerized web application, TiDB Cloud stores fleet records, and an independent Cloudflare Worker checks for stale vehicle state every five minutes. Redis is an optional live-fleet cache. GitHub Actions validates changes, while Render deploys from the repository's main branch.
+
+The browser dashboard uses HTTP polling rather than WebSockets. Offline detection can continue while the Render web service is asleep, provided the Worker and TiDB are available.
+
+### Architecture diagrams
+
+| Diagram | What it explains |
+| --- | --- |
+| [Cloud architecture](docs/diagrams/cloud-architecture.png) | Deployment, data stores, CI and independent scheduler |
+| [Application components](docs/diagrams/application-components.png) | PHP MVC, authenticated APIs, services and supporting components |
+| [Database relationships (ER diagram)](docs/diagrams/database-er.png) | All 15 tables, keys and relationships across 18 migrations |
+| [GPS ingestion sequence](docs/diagrams/gps-sequence.png) | Request authentication, validation, transaction and response |
+| [Original GitDiagram reference](docs/diagrams/gitdiagram-reference.webp) | User-supplied generated code overview; not the authoritative cloud architecture |
+
+See [architecture and data flow](docs/ARCHITECTURE.md) for component responsibilities and limitations, or the [diagram gallery](docs/diagrams/README.md) for the full-size images, notation and editable sources.
 
 ## Local development (fresh test environment)
 
