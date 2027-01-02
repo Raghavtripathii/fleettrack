@@ -1,0 +1,46 @@
+digraph ER {
+  graph [rankdir=LR, bgcolor="#F8FAFC", pad="0.28", nodesep="0.32", ranksep="0.78",
+    splines=polyline, fontname="DejaVu Sans", fontsize=18, labeljust=l, labelloc=t,
+    label="FleetTrack  |  Database relationships\n", fontcolor="#132D39"];
+  node [shape=record, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, fontcolor="#183542",
+    color="#9DB6BA", fillcolor="#FFFFFF", margin="0.12,0.09", penwidth=1.1];
+  edge [fontname="DejaVu Sans", fontsize=8.5, fontcolor="#405966", color="#6C8790",
+    arrowsize=0.58, penwidth=1.1, dir=forward];
+  drivers [label="{{drivers|PK id\lname\llicense_no (unique)\lis_active\l}}", fillcolor="#E6F5F3"];
+  vehicles [label="{{vehicles|PK id\lFK driver_id (nullable)\lreg_no (unique)\lspeed_limit_kmh\lis_active\l}}", fillcolor="#E6F5F3"];
+  devices [label="{{devices|PK id\lFK vehicle_id (nullable)\limei (unique)\lkey_hash / key_prefix\llast_seen_at\l}}", fillcolor="#E6F5F3"];
+  pings [label="{{pings|PK id\lFK vehicle_id\lFK device_id\lcoordinates, speed, ignition\lrecorded_at / received_at\lUQ device_id + recorded_at\l}}", fillcolor="#E9F0FF"];
+  state [label="{{vehicle_state|PK, FK vehicle_id\lposition, speed, status\lcurrent_trip_id (logical)\llast_ping_at / idle_since_at\l}}", fillcolor="#E9F0FF"];
+  trips [label="{{trips|PK id\lFK vehicle_id\lFK device_id (nullable)\lstarted_at / ended_at\ldistance / speed / idle\l}}", fillcolor="#E9F0FF"];
+  zones [label="{{geofences|PK id\lname\lcenter_lat / center_lng\lradius_m / is_active\l}}", fillcolor="#E6F5F3"];
+  assignment [label="{{vehicle_geofences|PK, FK vehicle_id\lPK, FK geofence_id\llast_inside\l}}", fillcolor="#E6F5F3"];
+  users [label="{{users|PK id\lemail (unique)\lpassword_hash\lrole\l}}", fillcolor="#F1EDFF"];
+  alerts [label="{{alerts|PK id\lFK vehicle_id\lFK acknowledged_by (nullable)\ltype / message / meta\loccurred_at / acknowledged_at\l}}", fillcolor="#FFF2E2"];
+  audit [label="{{audit_logs|PK id\lFK user_id (nullable)\laction / entity / entity_id\lip / meta / created_at\l}}", fillcolor="#F1EDFF"];
+  requests [label="{{device_api_requests|PK id\lFK device_id\lrequested_at\l}}", fillcolor="#F1EDFF"];
+  subgraph cluster_support {
+    label="Independent support tables (no declared foreign keys)"; fontname="DejaVu Sans"; fontsize=10;
+    color="#B0C4C9"; bgcolor="#F1F5F9"; style=rounded; labeljust=l;
+    login [label="{{login_attempts|PK id\lemail / ip / attempted_at\l}}"];
+    migrations [label="{{migrations|PK id\lname (unique) / ran_at\l}}"];
+    geocode [label="{{geocode_cache|PK id\llat / lng / display_name\lUQ lat + lng\lfetched_at\l}}"];
+    {rank=same; login; migrations; geocode;}
+  }
+  drivers -> vehicles [label="0..1 : 0..*"];
+  vehicles -> devices [label="0..1 : 0..*"];
+  vehicles -> pings [label="1 : 0..*"];
+  devices -> pings [label="1 : 0..*"];
+  vehicles -> state [label="1 : 0..1"];
+  vehicles -> trips [label="1 : 0..*"];
+  devices -> trips [label="0..1 : 0..*"];
+  vehicles -> assignment [label="1 : 0..*"];
+  zones -> assignment [label="1 : 0..*"];
+  vehicles -> alerts [label="1 : 0..*"];
+  users -> alerts [label="0..1 : 0..*"];
+  users -> audit [label="0..1 : 0..*"];
+  devices -> requests [label="1 : 0..*"];
+  // current_trip_id is a logical reference, not a declared foreign key.
+  {rank=same; drivers; zones; users;}
+  audit -> login [style=invis];
+  {rank=same; pings; state; trips; requests; assignment; alerts; audit;}
+}
