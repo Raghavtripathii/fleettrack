@@ -1,0 +1,29 @@
+digraph FleetTrack {
+  graph [rankdir=TB, bgcolor="#F8FAFC", pad="0.28", nodesep="0.42", ranksep="0.68",
+    fontname="DejaVu Sans", fontsize=20, labeljust=l, labelloc=t,
+    label="FleetTrack  |  Cloud architecture\n", fontcolor="#132D39", splines=polyline];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, fontcolor="#183542",
+    color="#B0C4C9", fillcolor="#FFFFFF", margin="0.19,0.14", penwidth=1.1];
+  edge [fontname="DejaVu Sans", fontsize=10, fontcolor="#405966", color="#6C8790", arrowsize=0.65, penwidth=1.3];
+  operator [label="Fleet operator\nWeb / mobile browser"];
+  gps [label="GPS simulator\nIMEI + device key"];
+  source [label="GitHub main\nApplication source", fillcolor="#EEF2FF", color="#9CAFE3"];
+  ci [label="GitHub Actions\nCI tests + audit", fillcolor="#EEF2FF", color="#9CAFE3"];
+  manual [label="Manual job fallback\nAuthenticated endpoint", fillcolor="#EEF2FF", color="#9CAFE3"];
+  app [label="RENDER  /  DOCKER\nApache + PHP 8.3\nMVC + GPS REST API\nHTML / CSS / JS · Leaflet · Chart.js", fillcolor="#DDF3EF", color="#5EAAA5", penwidth=1.8];
+  redis [label="Redis\nOptional live-fleet cache\n2-second TTL", fillcolor="#FDECEC", color="#DEACA9"];
+  db [label="TiDB Cloud\nPersistent relational data\n18 migrations", shape=cylinder, fillcolor="#E9F0FF", color="#8BA6D8", penwidth=1.5];
+  worker [label="CLOUDFLARE WORKER\nIndependent offline scheduler\nCron every 5 minutes", fillcolor="#FFF2E2", color="#D6AC6D", penwidth=1.7];
+  {rank=same; operator; gps; source;}
+  {rank=same; manual; app; ci;}
+  {rank=same; redis; db; worker;}
+  operator -> app [label="  HTTPS / session"];
+  gps -> app [label="  HTTPS / JSON"];
+  source -> ci [label="  CI"];
+  source -> app [label="  Render auto-deploy", color="#788AC1"];
+  manual -> app [label="job key", style=dashed];
+  app -> db [label="  PDO + verified TLS"];
+  app -> redis [label="  read / write", dir=both];
+  worker -> db [label="  TiDB HTTPS driver\n  restricted account", color="#BD7D34", penwidth=1.8];
+  redis -> db -> worker [style=invis];
+}

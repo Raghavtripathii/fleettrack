@@ -1,0 +1,37 @@
+digraph Components {
+  graph [rankdir=TB, bgcolor="#F8FAFC", pad="0.28", nodesep="0.38", ranksep="0.63", splines=polyline,
+    fontname="DejaVu Sans", fontsize=20, labeljust=l, labelloc=t,
+    label="FleetTrack  |  Application components\n", fontcolor="#132D39"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, fontcolor="#183542",
+    color="#B0C4C9", fillcolor="#FFFFFF", margin="0.17,0.12", penwidth=1.1];
+  edge [fontname="DejaVu Sans", fontsize=9, fontcolor="#405966", color="#6C8790", arrowsize=0.6, penwidth=1.2];
+  browser [label="Browser\nSession authentication"];
+  device [label="GPS device / simulator\nX-Device-Key"];
+  fallback [label="Manual job\nX-FleetTrack-Job-Key"];
+  routes [label="public/index.php + config/routes.php\nBootstrap, Router, Request / Response", fillcolor="#DDEAEF", color="#799DA9"];
+  {rank=same; browser; device; fallback;}
+  browser -> routes; device -> routes; fallback -> routes;
+  web [label="WEB PAGES & FLEET API\nAuth / Role / CSRF guards\nPage controllers + LiveTrackingController\nViews, polling, maps, playback, reports", fillcolor="#E6F5F3", color="#7CBDBB"];
+  gps [label="TELEMETRY INTAKE\nPingController + DeviceAuthMiddleware\nDevice key, rate limit, validation\nSingle or batch GPS ingestion", fillcolor="#E9F0FF", color="#8BA6D8"];
+  job [label="PHP OFFLINE FALLBACK\nOfflineJobController\nProtected job endpoint", fillcolor="#FFF2E2", color="#D6AC6D"];
+  {rank=same; web; gps; job;}
+  routes -> web; routes -> gps; routes -> job;
+  models [label="Fleet models + AuditService\nVehicles, drivers, devices, users\nAudit and report queries", fillcolor="#E6F5F3", color="#7CBDBB"];
+  ping [label="PingService\nTransaction, history, latest state\nTripService + GeoService\nAlertService: speed, idle, geofences", fillcolor="#E9F0FF", color="#8BA6D8"];
+  offline [label="OfflineAlertService\nPHP fallback checks", fillcolor="#FFF2E2", color="#D6AC6D"];
+  {rank=same; models; ping; offline;}
+  web -> models; gps -> ping; job -> offline;
+  pdo [label="Database / PDO\nPrepared SQL, transactions and locks", fillcolor="#DDEAEF", color="#799DA9"];
+  cache [label="RedisCache\nOptional live-fleet cache", fillcolor="#FDECEC", color="#DEACA9"];
+  mail [label="MailService\nOptional SMTP", fillcolor="#F1F5F9"];
+  {rank=same; cache; pdo; mail;}
+  models -> pdo; ping -> pdo; offline -> pdo;
+  web -> cache [label="live cache"];
+  gps -> cache [label="invalidate after commit"];
+  ping -> mail [style=dashed,label="optional"];
+  db [label="SQL database\nMySQL locally / TiDB Cloud", shape=cylinder, fillcolor="#E9F0FF", color="#8BA6D8"];
+  worker [label="Cloudflare Worker\nSeparate JS runtime", fillcolor="#FFF2E2", color="#D6AC6D"];
+  {rank=same; db; worker;}
+  pdo -> db;
+  worker -> db [color="#BD7D34", label="restricted HTTPS driver"];
+}
