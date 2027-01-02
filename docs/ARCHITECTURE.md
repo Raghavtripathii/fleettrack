@@ -2,6 +2,10 @@
 
 ## System context
 
+[![FleetTrack cloud architecture](diagrams/cloud-architecture.png)](diagrams/cloud-architecture.png)
+
+The visual deployment overview focuses on the core application and offline scheduler. The logical diagram below additionally includes optional SMTP and third-party map/CDN resources.
+
 ```mermaid
 flowchart LR
     SIM[Simulated GPS devices] -->|HTTPS JSON / device key| APP[PHP / Apache application]
@@ -18,6 +22,9 @@ Render hosts the Dockerized PHP application. TiDB is the cloud database and the 
 
 ## Application layers
 
+[![FleetTrack application component diagram](diagrams/application-components.png)](diagrams/application-components.png)
+
+
 | Location | Responsibility |
 | --- | --- |
 | `public/index.php`, `config/routes.php` | Bootstrap, error handling and route dispatch |
@@ -31,6 +38,9 @@ Render hosts the Dockerized PHP application. TiDB is the cloud database and the 
 
 ## Telemetry lifecycle
 
+[![Single GPS ping sequence diagram](diagrams/gps-sequence.png)](diagrams/gps-sequence.png)
+
+
 1. A device sends single or batch GPS readings to the versioned API, authenticated by a secret key bound to its registered IMEI and active vehicle.
 2. The service validates data and time formats, normalizes timestamps to UTC, deduplicates by device and recorded time, and stores accepted history.
 3. Out-of-order readings remain history and must not regress the latest vehicle state. Current data drives trip tracking, geofence and alert logic.
@@ -38,6 +48,11 @@ Render hosts the Dockerized PHP application. TiDB is the cloud database and the 
 5. The independent five-minute offline job rechecks stale vehicle state under transaction locks and records the offline transition and alert together. A future valid ping can recover the state. The Worker handles at most five candidates per invocation: an extensive outage can create a backlog.
 
 ## Storage and access
+
+[![FleetTrack database relationships](diagrams/database-er.png)](diagrams/database-er.png)
+
+The ER diagram shows selected fields, the declared foreign keys, and relationship cardinalities; the SQL migrations remain authoritative. See the [diagram gallery](diagrams/README.md) for notation, the source files, and the original generated GitDiagram reference.
+
 
 - Users, drivers, vehicles and GPS devices represent fleet identities and assignment.
 - Pings are time-series history; vehicle_state is the latest position and operating status.
